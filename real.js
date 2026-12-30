@@ -822,7 +822,9 @@ function passkeyErrorAr(err){
   if(name === 'NotAllowedError') return 'التحقق بالبصمة اتلغى أو ما كملش — دوس وحاول تاني، أو استخدم البديل تحت.';
   if(name === 'InvalidStateError') return 'البصمة مفعّلة بالفعل على الجهاز ده.';
   if(name === 'NotSupportedError') return 'الجهاز أو المتصفح ده مش بيدعم بصمة اليد/الوش هنا — استخدم البديل.';
-  return 'التحقق بالبصمة ما كملش — اتأكد من النت وحاول تاني، أو استخدم البديل.';
+  if(name === 'SecurityError') return 'البصمة لازم تتفعّل من لينك البرنامج الرسمي في Chrome — افتح اللينك الرسمي وحاول تاني.';
+  if(code === 'AUTH_REQUIRED') return 'جلستك انتهت — سجل خروج ودخول تاني وبعدها فعّل البصمة.';
+  return 'التحقق بالبصمة ما كملش — اتأكد من النت وحاول تاني، أو استخدم البديل.' + (code ? ' (كود الخطأ: ' + code + ')' : '');
 }
 async function refreshPasskeys(){
   if(!REAL.sb || !REAL.user) return;
