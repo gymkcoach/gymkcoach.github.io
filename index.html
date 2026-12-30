@@ -104,7 +104,7 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bot
  padding:12px 8px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  background:linear-gradient(180deg,rgba(26,21,70,.93),rgba(10,12,38,.95));border-left:1px solid var(--line);
  backdrop-filter:blur(16px);box-shadow:-14px 0 44px rgba(0,0,0,.45),inset 1px 0 0 rgba(196,181,253,.14);
- transition:width .32s cubic-bezier(.22,1,.36,1);overflow-x:hidden;overflow-y:auto;scrollbar-width:none}
+ transition:width .32s cubic-bezier(.22,1,.36,1);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
 .rail.open{width:224px}
 .railBrand{display:flex;align-items:center;gap:11px;width:100%;background:none;border:0;padding:2px 4px 14px;text-align:right;min-height:56px;flex:none}
@@ -132,7 +132,8 @@ label.f{display:block;font-size:12px;font-weight:800;color:var(--mut);margin-bot
 .rail.open .railToggle .chev{transform:rotate(180deg)}
 @media(max-height:600px){.railBtn{min-height:46px}.railBrand{padding-bottom:8px;min-height:50px}}
 /* شريط الاختيارات اللي بيفتح جنب الريل */
-.sideScrim{position:fixed;inset:0;z-index:53;background:rgba(4,6,20,.48);animation:fade .2s ease;pointer-events:none}
+.sideScrim{position:fixed;inset:0;z-index:53;background:rgba(4,6,20,.48);animation:fade .2s ease;touch-action:none;overscroll-behavior:contain}
+body.scroll-locked{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .appFooter{margin:22px auto 4px;padding:16px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);text-align:center;color:var(--mut);font-size:12px;line-height:1.8;overflow-wrap:anywhere}
 body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .appUpdateRow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -144,7 +145,7 @@ body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .pickerError p{margin:0 0 10px;line-height:1.7;color:#fee2e2}
 .sidePanel{position:fixed;top:12px;bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  right:calc(var(--railCur) + 10px);z-index:54;width:min(304px,calc(100vw - var(--railCur) - 22px));
- display:flex;flex-direction:column;overflow-y:auto;padding:16px 12px;border-radius:24px;
+ display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:16px 12px;border-radius:24px;
  background:linear-gradient(180deg,rgba(32,26,84,.95),rgba(13,17,48,.97));border:1px solid rgba(196,181,253,.42);
  box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 34px rgba(139,92,246,.3);backdrop-filter:blur(16px);
  animation:panelIn .3s cubic-bezier(.22,1,.36,1);transition:right .32s cubic-bezier(.22,1,.36,1)}
@@ -169,11 +170,11 @@ body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .sideGlyph{width:42px;height:42px;flex:none;border-radius:13px;display:grid;place-items:center;
  background:linear-gradient(135deg,rgba(139,92,246,.4),rgba(34,211,238,.16));border:1px solid var(--line)}
 /* modal sheet */
-.overlay{position:fixed;inset:0;z-index:100;background:rgba(4,6,20,.72);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center}
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(4,6,20,.72);backdrop-filter:blur(4px);display:none;align-items:flex-end;justify-content:center;overscroll-behavior:contain;touch-action:none}
 .overlay.open{display:flex}
 .overlay:not(.open){pointer-events:none}
 .sheet{background:linear-gradient(180deg,#181444,#0d1130);border:1px solid var(--line);border-bottom:0;border-radius:26px 26px 0 0;
- width:100%;max-width:760px;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:18px 16px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+ width:100%;max-width:760px;max-height:94dvh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:18px 16px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
  animation:up .28s ease}
 @media(min-width:720px){.overlay{align-items:center;padding:20px}.sheet{border-radius:26px;border-bottom:1px solid var(--line)}}
 @keyframes up{from{transform:translateY(34px);opacity:.4}to{transform:none;opacity:1}}
@@ -1157,10 +1158,25 @@ function railPanel(key){
   ch('تمارين النهارده','سجل الوزن والعدات لكل مجموعة',A('railGo','trainee','tr-ex')),
   ch('إنهاء اليوم','صعوبة الجلسة وأي ملحوظة',A('railGo','trainee','tr-finish'))]};
 }
+let __scrollLockY=null;const __panelScroll={};
+function syncScrollLock(){
+ const should=!!(S.railSection||document.getElementById('overlay')?.classList.contains('open'));
+ if(should&&__scrollLockY===null){
+  __scrollLockY=window.scrollY||window.pageYOffset||0;
+  document.body.style.top=(-__scrollLockY)+'px';
+  document.body.classList.add('scroll-locked');
+ }else if(!should&&__scrollLockY!==null){
+  const y=__scrollLockY;__scrollLockY=null;
+  document.body.classList.remove('scroll-locked');
+  document.body.style.top='';
+  const de=document.documentElement,prev=de.style.scrollBehavior;
+  de.style.scrollBehavior='auto';window.scrollTo(0,y);de.style.scrollBehavior=prev;
+ }
+}
 function renderRail(){
  document.body.classList.toggle('auth-mode',!S.account);
  document.body.classList.toggle('rail-open',!!S.account&&!!S.railOpen);
- if(!S.account){$('#sideRail').innerHTML='';$('#sidePanelWrap').innerHTML='';return}
+ if(!S.account){$('#sideRail').innerHTML='';$('#sidePanelWrap').innerHTML='';syncScrollLock();return}
  const secs=railSections();
  const who=S.account.role==='coach'
   ?(S.account.isMaster?'حساب الماستر — ':'حساب المدرب — ')+esc(S.account.name)
@@ -1184,16 +1200,19 @@ function renderRail(){
   '</span><span class="railLbl">'+(S.railOpen?'تصغير':'الأقسام')+'</span></button>';
  const rail=$('#sideRail');rail.className='rail'+(S.railOpen?' open':'');rail.innerHTML=h;
  const wrap=$('#sidePanelWrap');
- if(!S.railSection){wrap.innerHTML='';return}
+ if(!S.railSection){wrap.innerHTML='';syncScrollLock();return}
+ const __oldPanel=wrap.querySelector('.sidePanel');if(__oldPanel&&__oldPanel.dataset.section)__panelScroll[__oldPanel.dataset.section]=__oldPanel.scrollTop;
  const p=railPanel(S.railSection);
  wrap.innerHTML='<div class="sideScrim" '+A('railClose')+'></div>'+
-  '<div class="sidePanel" role="dialog" aria-label="'+p.title+'">'+
+  '<div class="sidePanel" data-section="'+S.railSection+'" role="dialog" aria-label="'+p.title+'">'+
   '<div class="sideHead"><span class="sideHeadIco">'+railIcon(p.icon,24)+'</span><div><h2>'+p.title+'</h2><p>'+p.desc+'</p></div>'+
   '<button class="iconBtn sideClose" '+A('railClose')+' aria-label="اقفل الاختيارات">'+railIcon('x',18)+'</button></div>'+
   p.choices.map(c=>'<button class="sideChoice'+(c.pri?' pri':'')+'" '+c.act+'>'+
    (c.muscle?'<span class="sideGlyph">'+glyph(c.muscle,24)+'</span>':'')+
    '<span style="flex:1;min-width:0"><b>'+c.label+'</b>'+(c.hint?'<span class="hint">'+c.hint+'</span>':'')+'</span>'+
    '<span class="arr">›</span></button>').join('')+'</div>';
+ const __newPanel=wrap.querySelector('.sidePanel');if(__newPanel)__newPanel.scrollTop=__panelScroll[S.railSection]||0;
+ syncScrollLock();
 }
 function railToggle(){S.railOpen=!S.railOpen;
  $('#sideRail').classList.toggle('open',S.railOpen);
@@ -1631,8 +1650,8 @@ function libGrid(list){
 function refreshLib(){const g=$('#libGrid');if(g)g.innerHTML=libGrid(libFiltered())}
 /* ===== شرح التمرين ===== */
 let demoTimer=null;
-function openSheet(html){S.railSection=null;if(window.innerWidth<900)S.railOpen=false;renderRail();document.body.classList.add('sheet-open');$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#overlay').classList.add('open');$('#sheet').scrollTop=0}
-function closeSheet(){$('#overlay').classList.remove('open');document.body.classList.remove('sheet-open');clearInterval(demoTimer);pickReplace=null}
+function openSheet(html){S.railSection=null;if(window.innerWidth<900)S.railOpen=false;renderRail();document.body.classList.add('sheet-open');$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#overlay').classList.add('open');$('#sheet').scrollTop=0;syncScrollLock()}
+function closeSheet(){$('#overlay').classList.remove('open');document.body.classList.remove('sheet-open');clearInterval(demoTimer);pickReplace=null;syncScrollLock()}
 function openExercise(id,addToDay){
  const e=exById(id);
  const sameSub=allExercises().filter(x=>x.muscle===e.muscle&&x.sub===e.sub&&x.id!==e.id);
@@ -3063,7 +3082,7 @@ document.addEventListener('click',function(ev){
   S.railOpen=false;S.railSection=null;
   const rail=document.getElementById('sideRail');if(rail)rail.classList.remove('open');
   document.body.classList.remove('rail-open');
-  const panel=document.getElementById('sidePanelWrap');if(panel)panel.innerHTML='';
+  const panel=document.getElementById('sidePanelWrap');if(panel)panel.innerHTML='';syncScrollLock();
   /* لا renderRail هنا: إعادة بناء DOM في capture ممكن تفصل الزرار قبل وصول الدوسة له. */
  }
 },true);

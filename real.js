@@ -5589,7 +5589,16 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realSubSave: (el, type, id) => handleSubscriptionAction(type, id, 'save'),
   realSubRenew: (el, type, id) => handleSubscriptionAction(type, id, 'renew'),
   realSubPauseToggle: (el, type, id) => handleSubscriptionAction(type, id, 'pauseToggle'),
-  fxTab: (el, tab) => { REAL.fxTab = tab; REAL.fxBranch = 'attention'; render(); },
+  fxTab: (el, tab) => {
+    REAL.fxTabScroll = REAL.fxTabScroll || {};
+    REAL.fxTabScroll[REAL.fxTab] = window.scrollY || window.pageYOffset || 0;
+    REAL.fxTab = tab; REAL.fxBranch = 'attention'; render();
+    const y = REAL.fxTabScroll[tab];
+    if(typeof y === 'number') requestAnimationFrame(() => {
+      const de = document.documentElement, prev = de.style.scrollBehavior;
+      de.style.scrollBehavior = 'auto'; window.scrollTo(0, y); de.style.scrollBehavior = prev;
+    });
+  },
   fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); setTimeout(() => jumpTo('fx-detail'), 60); },
   fxReplay: () => { REAL.fxNonce++; render(); },
   fxOpenCoach: (el, id) => {
