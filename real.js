@@ -2569,7 +2569,11 @@ function masterCoachCardHtml(c){
     '<div class="kv"><span>فعّل/دخل أول مرة</span><b>' + (c.claimed_at ? esc(fmtDateTime(c.claimed_at)) : 'لسه') + '</b></div>' +
     '<div class="kv"><span>آخر دخول</span><b>' + (c.last_login_at ? esc(fmtDateTime(c.last_login_at)) : 'لسه ما سجلش دخول') + '</b></div>' +
     '<div class="kv"><span>عدد المتدربين</span><b>' + esc(c.trainee_count || 0) + '</b></div>' +
-    '<div class="kv"><span>الأجهزة المعتمدة</span><b>' + approvedCount + ' من حد ' + esc(c.allowed_device_limit || 1) + '</b></div>';
+    '<div class="kv"><span>الأجهزة المعتمدة</span><b>' + approvedCount + ' من حد ' + esc(c.allowed_device_limit || 1) + '</b></div>' +
+    (c.role === 'coach' ? '<div class="row" style="margin-top:10px"><button class="btn pri sm" ' +
+      A('fxOpenCoach', c.id) + '>' + (REAL.fxCoachId === c.id ? 'اقفل شارت ' : 'افتح شارت ') +
+      esc(String(c.display_name || 'المدرب').split(' ')[0]) + '</button></div>' +
+      (REAL.fxCoachId === c.id ? fxCoachDashboardHtml(c) : '') : '');
   if(devices.length)
     h += '<div class="deviceList">' + devices.map(d => masterDeviceHtml(c, d)).join('') + '</div>';
   else
@@ -3478,7 +3482,7 @@ function dashCoachDashboardHtml(){
   const isMaster = isMasterProfile(REAL.profile);
   const masterCounts = isMaster ? masterPendingCounts(REAL.masterCoaches || []) : null;
   const masterTrainees = isMaster ? (REAL.masterCoaches || []).reduce((n, c) => n + (Number(c.trainee_count) || 0), 0) : 0;
-  return '<div id="dash-glassy">' +
+  return '<div id="dash-glassy">' + fxCoachOverallHtml() +
     dashTopBar(isMaster ? 'متابعة متدربينك' : 'المتابعة',
       isMaster ? 'مدربينك ومتدربينك وطلبات الموافقة في نظرة واحدة' : 'متدربينك والتزامهم واللي محتاج تدخلك النهارده',
       'دوّر في Pipeline باسم متدرب أو هدفه أو برنامجه', 'عميل جديد', A('go', 'assess')) +
@@ -3542,7 +3546,7 @@ function dashMasterDashboardHtml(){
     ['active', 'مدربين شغالين', 'معتمدين ومفيش طلب جهاز معلق'],
     ['stopped', 'مرفوض / موقوف', 'مش هيقدروا يدخلوا لوحاتهم']
   ];
-  return dashTopBar('لوحة الماستر', 'المدربين والطلبات والمتدربين في نظرة واحدة', '', 'اعمل كود دعوة', A('railGo', 'master', 'master-invite')) +
+  return fxMasterOverallHtml() + dashTopBar('لوحة الماستر', 'المدربين والطلبات والمتدربين في نظرة واحدة', '', 'اعمل كود دعوة', A('railGo', 'master', 'master-invite')) +
     '<div class="kpiGrid">' +
       dashKpi('◉', 'المدربين', counts.coaches, approved + ' مدرب معتمد وشغال', '', '') +
       dashKpi('!', 'طلبات مستنية', counts.pendingCoaches + counts.pendingDevices,
@@ -3624,6 +3628,323 @@ function dashTraineeDashboardHtml(t){
 }
 
 
+
+
+/* ---------- animated follow-up dashboard (ring + branches) ----------
+   Same idea as the approved preview, wired only to real loaded data:
+   overall in «المتابعة», per-client on the client screen, per-coach for
+   the master (aggregates only — never another coach's client details). */
+REAL.fxTab = REAL.fxTab || 'clients';
+REAL.fxBranch = REAL.fxBranch || 'attention';
+REAL.fxCoachId = REAL.fxCoachId || null;
+REAL.fxNonce = 0;
+function fxClampPct(v){ return v === null || v === undefined || !isFinite(v) ? null : Math.max(0, Math.min(100, Math.round(v))); }
+function fxRingHtml(pct, label, sub, segments){
+  const r = 84, c = 2 * Math.PI * r;
+  const segs = (segments && segments.length ? segments : [{pct: pct || 0, color:'#a78bfa'}])
+    .filter(s => s && s.pct > 0);
+  let offset = 0, arcs = '';
+  segs.forEach(s => {
+    const len = Math.max(0, Math.min(100, s.pct)) / 100 * c;
+    arcs += '<circle class="seg" cx="100" cy="100" r="' + r + '" stroke="' + s.color +
+      '" stroke-dasharray="' + Math.max(0, len - 5).toFixed(1) + ' ' + c.toFixed(1) +
+      '" stroke-dashoffset="' + (-offset).toFixed(1) + '"/>';
+    offset += len;
+  });
+  return '<div class="fxRingWrap"><svg class="fxRing" viewBox="0 0 200 200" role="img" aria-label="' + esc(label) + '">' +
+    '<circle class="track" cx="100" cy="100" r="' + r + '"/>' + arcs + '</svg>' +
+    '<div class="fxRingCenter"><b>' + (pct === null ? '—' : pct + '٪') + '</b><span>' + esc(label) +
+    (sub ? '<br>' + esc(sub) : '') + '</span></div></div>';
+}
+function fxBranchHtml(key, title, value, hint, pct, color, action, delay){
+  const on = REAL.fxBranch === key;
+  return '<button type="button" class="fxBranch' + (on ? ' on' : '') + '" style="--fxc:' + color +
+    ';animation-delay:' + (delay || 0) + 'ms" ' + action + ' aria-pressed="' + on + '">' +
+    '<b>' + esc(title) + '</b><span class="fxVal">' + esc(value) + '</span>' +
+    '<small>' + esc(hint) + '</small>' +
+    (pct === null || pct === undefined ? '' : '<span class="fxBar"><i style="width:' + fxClampPct(pct) + '%"></i></span>') +
+    '</button>';
+}
+function fxWeeksHtml(weeks, unit){
+  const max = Math.max.apply(null, weeks.map(w => w.value).concat([1]));
+  if(!weeks.some(w => w.value > 0))
+    return '<div class="chartEmpty" style="min-height:92px">لسه مفيش تمرينات مكتملة مسجلة في آخر أسابيع عشان يظهر رسم حقيقي.</div>';
+  return '<div class="fxWeeks" role="img" aria-label="رسم آخر الأسابيع">' + weeks.map((w, i) =>
+    '<figure><b>' + w.value + '</b><i style="height:' + Math.max(5, Math.round(58 * w.value / max)) +
+    'px;animation-delay:' + (i * 45) + 'ms" title="' + esc(w.label + ': ' + w.value + ' ' + unit) + '"></i>' +
+    '<figcaption>' + esc(w.label) + '</figcaption></figure>').join('') + '</div>' +
+    '<p class="small" style="margin:7px 0 0">' + esc(unit) + ' كل أسبوع — من تسجيلات التمرين الحقيقية.</p>';
+}
+function fxClientStats(t, now){
+  const at = now || Date.now();
+  const logs = dashLogsFor(t);
+  const inWin = (l, from, to) => { const a = dashDaysAgo(l.log_date, at); return a !== null && a >= from && a < to; };
+  const dayDone = logs.filter(l => dashIsDayLog(l) && l.completed);
+  const sessions28 = dayDone.filter(l => inWin(l, 0, 28)).length;
+  const sessionsPrev = dayDone.filter(l => inWin(l, 28, 56)).length;
+  const ex28 = logs.filter(l => !dashIsDayLog(l) && inWin(l, 0, 28));
+  const exDone28 = ex28.filter(l => l.completed).length;
+  const planned28 = t.programSent ? Math.max(1, (Number(t.days) || 3)) * 4 : 0;
+  const adherence = planned28 ? fxClampPct(100 * sessions28 / planned28)
+    : (ex28.length ? fxClampPct(100 * exDone28 / ex28.length) : null);
+  const weeks = [];
+  for(let i = 11; i >= 0; i--){
+    const value = dayDone.filter(l => inWin(l, i * 7, i * 7 + 7)).length;
+    weeks.push({value, label: i === 0 ? 'دلوقتي' : '-' + i});
+  }
+  const latest = latestWorkoutSession(t);
+  const sub = subInfo(currentSubscription('trainee', t.id), at);
+  return {sessions28, sessionsPrev, change: sessions28 - sessionsPrev, ex28: ex28.length,
+    exDone28, planned28, gap: Math.max(0, planned28 - sessions28), adherence, weeks,
+    latest, sub, irregularity: dashIrregularity(t, at), stage: dashTraineeStage(t, at)};
+}
+function fxFeelingText(f){
+  if(!f) return 'لسه ما بعتش إحساس بعد تمرينة';
+  return 'مجهود ' + (f.rpe || '—') + '/10 • تعب ' + (f.fatigue || '—') + '/10 • ألم ' +
+    (f.painPlace ? esc(f.painPlace) + ' ' : '') + (f.painLevel || 0) + '/10';
+}
+function fxClientDashboardHtml(t){
+  if(!t) return '';
+  const s = fxClientStats(t);
+  const f = s.latest ? s.latest.feedback : null;
+  const branches = [
+    ['sessions', 'تمرينات منجزة', s.sessions28 + (s.planned28 ? ' / ' + s.planned28 : ''),
+      s.planned28 ? 'من المخطط آخر 28 يوم • الفجوة ' + s.gap : 'آخر 28 يوم — لسه مفيش برنامج منشور',
+      s.adherence, '#a78bfa'],
+    ['feeling', 'إحساس آخر تمرينة', f ? ('ألم ' + (f.painLevel || 0) + '/10') : 'لسه',
+      s.latest ? fmtDay(s.latest.date) + ' • ' + s.latest.dayName : 'أول ما يقفل يوم هيظهر هنا',
+      f ? (f.painLevel || 0) * 10 : null, f && workoutFeedbackSevere(f) ? '#fb7185' : '#34d399'],
+    ['change', 'التغير', (s.change > 0 ? '+' : '') + s.change,
+      'تمرينة مقابل الـ28 يوم اللي قبلهم (' + s.sessionsPrev + ')',
+      s.sessionsPrev ? fxClampPct(50 + s.change * 10) : null, '#38bdf8'],
+    ['sub', 'الاشتراك', REAL.subscriptionsReady ? s.sub.label : 'لسه',
+      s.sub.remaining !== null && s.sub.state !== 'expired' ? 'فاضل ' + s.sub.remaining + ' يوم' : 'من بيانات اشتراكه الحقيقية',
+      s.sub.remaining !== null ? fxClampPct(s.sub.remaining / 30 * 100) : null, '#fbbf24']
+  ];
+  return '<section class="card fxDash" id="fx-client" aria-label="شارت متابعة ' + esc(t.name) + '">' +
+    '<div class="fxHead"><div style="flex:1;min-width:170px"><h2>شارت ' + esc(t.name) + '</h2>' +
+    '<p>كل أرقامه هو بس، من تمريناته وإحساسه واشتراكه الحقيقيين — دوس أي فرع وهيوديك لتفاصيله تحت.</p></div>' +
+    '<button type="button" class="btn sm ghost" ' + A('fxReplay') + '>↻ إعادة الحركة</button></div>' +
+    '<div class="fxStage" data-fx="' + REAL.fxNonce + '">' +
+    fxRingHtml(s.adherence, 'التزام آخر 28 يوم',
+      s.planned28 ? s.sessions28 + ' من ' + s.planned28 + ' تمرينة مخططة' : 'لسه مفيش برنامج منشور',
+      [{pct: s.adherence || 0, color: s.adherence !== null && s.adherence < 50 ? '#fb7185' : '#a78bfa'}]) +
+    '<div class="fxBranches">' + branches.map((b, i) =>
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5],
+        A('railGo', 'tdetail', b[0] === 'feeling' ? 'td-workouts' : b[0] === 'sub' ? 'td-adherence' : 'td-volume'), i * 90)).join('') +
+    '</div></div>' +
+    '<div class="fxDetail"><h3>آخر 12 أسبوع</h3>' + fxWeeksHtml(s.weeks, 'تمرينة مكتملة') +
+    '<div class="fxGrid">' +
+    '<div class="fxStat"><b>' + s.exDone28 + ' / ' + s.ex28 + '</b><span>تمرين مكتمل من المسجل آخر 28 يوم</span></div>' +
+    '<div class="fxStat"><b>' + esc(t.last || 'لسه') + '</b><span>آخر تمرين مسجل</span></div>' +
+    '<div class="fxStat"><b>' + (s.irregularity.irregular ? 'غير منتظم' : s.irregularity.watch ? 'محتاج متابعة' : 'منتظم') +
+      '</b><span>' + esc(s.irregularity.reasons[0] || s.stage.reason) + '</span></div>' +
+    '<div class="fxStat"><b>' + esc(REAL.subscriptionsReady ? s.sub.label : 'لسه محتاج تفعيل') + '</b><span>حالة الاشتراك</span></div>' +
+    '</div>' +
+    (s.latest ? '<p class="small" style="margin:11px 0 0"><b style="color:#fff">إحساسه:</b> ' + fxFeelingText(f) +
+      (f && f.note ? ' • «' + esc(f.note) + '»' : '') + '</p>' : '') +
+    workoutAiSuggestionsHtml(t, s.latest, true) +
+    '</div></section>';
+}
+function fxCoachOverallHtml(){
+  const metrics = dashCoachMetrics();
+  const alerts = metrics.alerts || [];
+  const attentionIds = new Set(alerts.map(a => a.trainee && a.trainee.id).filter(Boolean));
+  const groups = {
+    attention: trainees.filter(t => attentionIds.has(t.id)),
+    ontrack: trainees.filter(t => dashTraineeStage(t).stage === 'active'),
+    irregular: trainees.filter(t => dashIrregularity(t).irregular),
+    renewal: trainees.filter(t => { const i = subInfo(currentSubscription('trainee', t.id));
+      return REAL.subscriptionsReady && (i.soon || i.state === 'expired' || i.state === 'paused'); })
+  };
+  const total = Math.max(1, trainees.length);
+  const tab = REAL.fxTab;
+  let branches, detail = '';
+  if(tab === 'feeling'){
+    const rows = trainees.map(t => ({t, s: latestWorkoutSession(t)})).filter(x => x.s);
+    const severe = rows.filter(x => workoutFeedbackSevere(x.s.feedback));
+    const avg = k => rows.length ? Math.round(rows.reduce((n, x) => n + (Number(x.s.feedback[k]) || 0), 0) / rows.length * 10) / 10 : null;
+    branches = [
+      ['severe', 'ألم/تعب عالي', severe.length, 'من آخر تمرينة لكل عميل', fxClampPct(severe.length / total * 100), '#fb7185'],
+      ['rpe', 'متوسط المجهود', avg('rpe') === null ? '—' : avg('rpe') + '/10', 'آخر تمرينة لكل عميل بعت إحساس', avg('rpe') === null ? null : avg('rpe') * 10, '#a78bfa'],
+      ['fatigue', 'متوسط التعب', avg('fatigue') === null ? '—' : avg('fatigue') + '/10', 'آخر تمرينة لكل عميل بعت إحساس', avg('fatigue') === null ? null : avg('fatigue') * 10, '#38bdf8'],
+      ['sent', 'بعتوا إحساسهم', rows.length + ' / ' + trainees.length, 'عندهم تمرينة وإحساس مسجلين', fxClampPct(rows.length / total * 100), '#34d399']
+    ];
+    detail = fxPeopleHtml(severe.length ? severe.map(x => x.t) : rows.map(x => x.t),
+      severe.length ? 'دول محتاجين قرارك قبل التمرينة الجاية' : 'آخر إحساس وصل من عملائك');
+  } else if(tab === 'subs'){
+    const infos = trainees.map(t => ({t, i: subInfo(currentSubscription('trainee', t.id))}));
+    const active = infos.filter(x => x.i.state === 'active' || x.i.state === 'expiring');
+    const soon = infos.filter(x => x.i.soon);
+    const stopped = infos.filter(x => x.i.state === 'expired' || x.i.state === 'paused');
+    const none = infos.filter(x => x.i.state === 'none');
+    branches = [
+      ['active', 'اشتراكات شغالة', active.length, 'من عملائك المرتبطين بيك', fxClampPct(active.length / total * 100), '#34d399'],
+      ['renewal', 'قرب التجديد', soon.length, 'فاضل لهم أيام قليلة', fxClampPct(soon.length / total * 100), '#fbbf24'],
+      ['stopped', 'منتهي / موقوف', stopped.length, 'مقفولين لحد ما تجدد يدويًا', fxClampPct(stopped.length / total * 100), '#fb7185'],
+      ['none', 'من غير اشتراك', none.length, 'لسه ما اتعملهمش اشتراك', fxClampPct(none.length / total * 100), '#38bdf8']
+    ];
+    detail = fxPeopleHtml((soon.length ? soon : stopped).map(x => x.t),
+      soon.length ? 'قربوا يخلصوا — كلمهم للتجديد' : 'مفيش اشتراك قرب يخلص دلوقتي');
+  } else if(tab === 'muscles'){
+    const counts = {};
+    ((REAL.dashboardData && REAL.dashboardData.logs) || []).forEach(l => {
+      if(dashIsDayLog(l) || !l.completed) return;
+      const a = dashDaysAgo(l.log_date); if(a === null || a < 0 || a >= 28) return;
+      const name = l.exercise_name || 'تمرين';
+      counts[name] = (counts[name] || 0) + (Array.isArray(l.sets) ? l.sets.filter(x => x && x.done).length : 1);
+    });
+    const top = Object.keys(counts).map(k => ({name:k, sets:counts[k]}))
+      .sort((a, b) => b.sets - a.sets).slice(0, 4);
+    const maxSets = Math.max.apply(null, top.map(x => x.sets).concat([1]));
+    branches = top.length ? top.map((x, i) => ['ex' + i, x.name, x.sets + ' مجموعة',
+      'مجموعات منجزة آخر 28 يوم من كل عملائك', fxClampPct(x.sets / maxSets * 100),
+      ['#a78bfa', '#34d399', '#38bdf8', '#fbbf24'][i]])
+      : [['none', 'لسه مفيش بيانات', '—', 'أول مجموعات منجزة هتظهر هنا', null, '#a78bfa']];
+    detail = '<div class="fxDetail"><h3>أكتر تمارين اتعملت</h3><p class="sub">من مجموعات عملائك المنجزة آخر 28 يوم، مش أرقام جاهزة.</p></div>';
+  } else {
+    branches = [
+      ['attention', 'يحتاجون انتباه', groups.attention.length, alerts.length + ' تنبيه متابعة مفتوح', fxClampPct(groups.attention.length / total * 100), '#fb7185'],
+      ['ontrack', 'على المسار', groups.ontrack.length, 'برنامجهم شغال ومتابعتهم قريبة', fxClampPct(groups.ontrack.length / total * 100), '#34d399'],
+      ['irregular', 'غير منتظمين', groups.irregular.length, 'آخر تمرينهم أبعد من المفروض', fxClampPct(groups.irregular.length / total * 100), '#fbbf24'],
+      ['renewal', 'قرب التجديد', groups.renewal.length, 'اشتراكهم قرب يخلص أو وقف', fxClampPct(groups.renewal.length / total * 100), '#38bdf8']
+    ];
+    const chosen = groups[REAL.fxBranch] || groups.attention;
+    detail = fxPeopleHtml(chosen, 'دوس على أي عميل يفتح الشارت الخاص بيه في وشه');
+  }
+  const tabs = [['clients', 'العملاء'], ['muscles', 'العضلات والتمارين'], ['feeling', 'الإحساس'], ['subs', 'الاشتراكات']];
+  return '<section class="card fxDash" id="fx-overall" aria-label="داشبورد المتابعة الإجمالية">' +
+    '<div class="fxHead"><div style="flex:1;min-width:170px"><h2>داشبورد المتابعة</h2>' +
+    '<p>إجمالي عملائك انت بس. دوس فرع تشوف ناسه، ودوس العميل يفتح شارته لوحده.</p></div>' +
+    '<button type="button" class="btn sm ghost" ' + A('fxReplay') + '>↻ إعادة الحركة</button></div>' +
+    '<div class="fxTabs" role="tablist">' + tabs.map(x =>
+      '<button type="button" class="fxTab' + (tab === x[0] ? ' on' : '') + '" ' + A('fxTab', x[0]) + '>' + x[1] + '</button>').join('') + '</div>' +
+    '<div class="fxStage" data-fx="' + REAL.fxNonce + '">' +
+    fxRingHtml(metrics.adherence7, 'التزام عملائك آخر 7 أيام',
+      metrics.exerciseLogs7 ? metrics.completedExercise7 + ' من ' + metrics.exerciseLogs7 + ' تمرين اكتمل' : 'لسه مفيش تسجيلات آخر 7 أيام',
+      [{pct: fxClampPct(groups.ontrack.length / total * 100) || 0, color:'#34d399'},
+       {pct: fxClampPct(groups.irregular.length / total * 100) || 0, color:'#fbbf24'},
+       {pct: fxClampPct(groups.attention.length / total * 100) || 0, color:'#fb7185'}]) +
+    '<div class="fxBranches">' + branches.map((b, i) =>
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
+    detail + '</section>';
+}
+function fxPeopleHtml(list, hint){
+  if(!list || !list.length)
+    return '<div class="fxDetail"><h3>مفيش حد هنا دلوقتي</h3><p class="sub">' + esc(hint) + '</p></div>';
+  return '<div class="fxDetail"><h3>' + esc(hint) + '</h3><div class="fxPeople">' + list.slice(0, 12).map(t => {
+    const s = fxClientStats(t);
+    return '<button type="button" class="fxPerson" ' + A('openTDetail', t.id) + '>' +
+      '<span class="avatar">' + initials(t.name) + '</span>' +
+      '<span style="flex:1;min-width:0"><b>' + esc(t.name) + '</b><small>' + esc(s.stage.reason) +
+      ' • آخر تمرين: ' + esc(t.last || 'لسه') + '</small></span>' +
+      '<span class="fxMini"><b>' + (s.adherence === null ? '—' : s.adherence + '٪') + '</b><br><span>التزامه</span></span></button>';
+  }).join('') + '</div></div>';
+}
+function fxCoachStats(c){
+  const st = c.stats || {};
+  const sub = subInfo(currentSubscription('coach', c.id));
+  return {
+    clients: Number(c.trainee_count) || 0,
+    withProgramme: st.clients_with_programme != null ? Number(st.clients_with_programme) : null,
+    adherence28: st.adherence28 != null ? fxClampPct(st.adherence28) : null,
+    sessions28: st.sessions28 != null ? Number(st.sessions28) : null,
+    sessionsPrev: st.sessions_prev28 != null ? Number(st.sessions_prev28) : null,
+    active7: st.active_clients_7 != null ? Number(st.active_clients_7) : null,
+    irregular: st.irregular_clients != null ? Number(st.irregular_clients) : null,
+    severe: st.severe_feedback_28 != null ? Number(st.severe_feedback_28) : null,
+    weekly: Array.isArray(st.weekly_sessions) ? st.weekly_sessions.map((v, i) =>
+      ({value: Number(v) || 0, label: i === st.weekly_sessions.length - 1 ? 'دلوقتي' : '-' + (st.weekly_sessions.length - 1 - i)})) : [],
+    lastActivity: st.last_activity_at || c.last_login_at || null,
+    sub, hasStats: !!c.stats
+  };
+}
+function fxCoachDashboardHtml(c){
+  if(!c) return '';
+  const s = fxCoachStats(c);
+  const change = s.sessions28 !== null && s.sessionsPrev !== null ? s.sessions28 - s.sessionsPrev : null;
+  const branches = [
+    ['clients', 'عملاؤه', s.clients, s.withProgramme === null ? 'مرتبطين بيه' : s.withProgramme + ' منهم عندهم برنامج منشور',
+      s.clients ? fxClampPct((s.withProgramme || 0) / s.clients * 100) : null, '#a78bfa'],
+    ['active', 'نشطين آخر 7 أيام', s.active7 === null ? '—' : s.active7 + ' / ' + s.clients,
+      'عملاء قفلوا تمرينة آخر أسبوع', s.clients && s.active7 !== null ? fxClampPct(s.active7 / s.clients * 100) : null, '#34d399'],
+    ['alerts', 'تنبيهات عنده', (s.irregular || 0) + (s.severe || 0),
+      (s.irregular === null ? '—' : s.irregular) + ' غير منتظم • ' + (s.severe === null ? '—' : s.severe) + ' ألم/تعب عالي آخر 28 يوم',
+      s.clients ? fxClampPct(((s.irregular || 0) + (s.severe || 0)) / s.clients * 100) : null, '#fb7185'],
+    ['sub', 'اشتراك المدرب', REAL.subscriptionsReady ? s.sub.label : 'لسه',
+      s.sub.remaining !== null && s.sub.state !== 'expired' ? 'فاضل ' + s.sub.remaining + ' يوم' : 'حالة حسابه واشتراكه عندك',
+      s.sub.remaining !== null ? fxClampPct(s.sub.remaining / 30 * 100) : null, '#fbbf24']
+  ];
+  return '<section class="card fxDash" id="fx-coach-' + esc(c.id) + '" aria-label="شارت المدرب ' + esc(c.display_name) + '">' +
+    '<div class="fxHead"><div style="flex:1;min-width:170px"><h2>شارت ' + esc(c.display_name) + '</h2>' +
+    '<p>أداؤه هو بس كإحصائيات مجمعة — من غير أسماء أو تفاصيل عملائه.</p></div>' +
+    '<button type="button" class="btn sm ghost" ' + A('fxReplay') + '>↻ إعادة الحركة</button></div>' +
+    '<div class="fxStage" data-fx="' + REAL.fxNonce + '">' +
+    fxRingHtml(s.adherence28, 'التزام عملائه آخر 28 يوم',
+      s.sessions28 === null ? 'لسه مفيش تمرينات مسجلة' : s.sessions28 + ' تمرينة مكتملة',
+      [{pct: s.adherence28 || 0, color: s.adherence28 !== null && s.adherence28 < 50 ? '#fb7185' : '#a78bfa'}]) +
+    '<div class="fxBranches">' + branches.map((b, i) =>
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
+    '<div class="fxDetail"><h3>تمرينات عملائه آخر أسابيع</h3>' +
+    (s.weekly.length ? fxWeeksHtml(s.weekly, 'تمرينة مكتملة') :
+      '<div class="chartEmpty" style="min-height:92px">لسه مفيش تمرينات مكتملة عند عملائه عشان يظهر رسم حقيقي.</div>') +
+    '<div class="fxGrid">' +
+    '<div class="fxStat"><b>' + (change === null ? '—' : (change > 0 ? '+' : '') + change) + '</b><span>تغير التمرينات عن الـ28 يوم اللي قبلهم</span></div>' +
+    '<div class="fxStat"><b>' + (s.lastActivity ? esc(fmtDateTime(s.lastActivity)) : 'لسه') + '</b><span>آخر نشاط / دخول</span></div>' +
+    '<div class="fxStat"><b>' + esc(c.coach_status === 'approved' ? 'معتمد وشغال' : c.coach_status === 'pending' ? 'مستني موافقتك' : c.coach_status || '—') + '</b><span>حالة الحساب</span></div>' +
+    '<div class="fxStat"><b>' + (c.pending_device_count || 0) + '</b><span>طلبات أجهزة مستنية قرارك</span></div>' +
+    '</div>' + (!s.hasStats ? '<p class="small" style="margin:10px 0 0">الإحصائيات المجمعة لسه ما وصلتش من السيرفر — حدّث القائمة.</p>' : '') +
+    '</div></section>';
+}
+function fxMasterOverallHtml(){
+  const coaches = (REAL.masterCoaches || []).filter(c => c.role === 'coach');
+  const counts = masterPendingCounts(REAL.masterCoaches || []);
+  const approved = coaches.filter(c => c.coach_status === 'approved');
+  const totalClients = coaches.reduce((n, c) => n + (Number(c.trainee_count) || 0), 0);
+  const renewal = coaches.filter(c => { const i = subInfo(currentSubscription('coach', c.id));
+    return REAL.subscriptionsReady && (i.soon || i.state === 'expired' || i.state === 'paused'); });
+  const weighted = coaches.reduce((acc, c) => {
+    const st = c.stats || {};
+    if(st.adherence28 != null && st.exercise_total28 > 0){
+      acc.done += Number(st.exercise_done28) || 0; acc.total += Number(st.exercise_total28) || 0;
+    }
+    return acc;
+  }, {done:0, total:0});
+  const adherence = weighted.total ? fxClampPct(100 * weighted.done / weighted.total) : null;
+  const branches = [
+    ['coaches', 'مدربين شغالين', approved.length + ' / ' + coaches.length, totalClients + ' عميل عند كل المدربين',
+      coaches.length ? fxClampPct(approved.length / coaches.length * 100) : null, '#34d399'],
+    ['pending', 'طلبات مستنية', counts.pendingCoaches + counts.pendingDevices,
+      counts.pendingCoaches + ' حساب • ' + counts.pendingDevices + ' جهاز', null, '#fbbf24'],
+    ['renewal', 'اشتراكات قرب التجديد', renewal.length, 'مدربين اشتراكهم قرب يخلص أو وقف',
+      coaches.length ? fxClampPct(renewal.length / coaches.length * 100) : null, '#fb7185'],
+    ['clients', 'عملاء كل المدربين', totalClients, 'إجمالي المرتبطين بكل مدرب', null, '#38bdf8']
+  ];
+  const chosen = coaches.find(c => c.id === REAL.fxCoachId) || approved[0] || coaches[0] || null;
+  return '<section class="card fxDash" id="fx-master" aria-label="داشبورد الماستر الإجمالية">' +
+    '<div class="fxHead"><div style="flex:1;min-width:170px"><h2>داشبورد الماستر</h2>' +
+    '<p>كل المدربين إجمالًا، ودوس أي مدرب تحت يظهر الشارت الخاص بيه لوحده.</p></div>' +
+    '<button type="button" class="btn sm ghost" ' + A('fxReplay') + '>↻ إعادة الحركة</button></div>' +
+    '<div class="fxStage" data-fx="' + REAL.fxNonce + '">' +
+    fxRingHtml(adherence, 'التزام عملاء كل المدربين آخر 28 يوم',
+      weighted.total ? weighted.done + ' من ' + weighted.total + ' تمرين اكتمل' : 'لسه مفيش تمرينات مسجلة',
+      [{pct: coaches.length ? fxClampPct(approved.length / coaches.length * 100) || 0 : 0, color:'#34d399'},
+       {pct: coaches.length ? fxClampPct(renewal.length / coaches.length * 100) || 0 : 0, color:'#fb7185'}]) +
+    '<div class="fxBranches">' + branches.map((b, i) =>
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
+    (coaches.length ? '<div class="fxDetail"><h3>اختار مدرب تشوف شارته</h3><div class="fxPeople">' +
+      coaches.map(c => { const s = fxCoachStats(c);
+        return '<button type="button" class="fxPerson" ' + A('fxOpenCoach', c.id) + '>' +
+          '<span class="avatar">' + initials(c.display_name) + '</span>' +
+          '<span style="flex:1;min-width:0"><b>' + esc(c.display_name) + '</b><small>' + s.clients +
+          ' عميل • ' + (s.active7 === null ? '—' : s.active7) + ' نشط آخر أسبوع • الاشتراك: ' +
+          esc(REAL.subscriptionsReady ? s.sub.label : 'لسه') + '</small></span>' +
+          '<span class="fxMini"><b>' + (s.adherence28 === null ? '—' : s.adherence28 + '٪') +
+          '</b><br><span>التزام عملائه</span></span></button>'; }).join('') + '</div></div>' +
+      (chosen ? fxCoachDashboardHtml(chosen) : '')
+      : '<div class="fxDetail"><h3>لسه مفيش مدربين</h3><p class="sub">أول مدرب يوافق عليه هيظهر شارته هنا.</p></div>') +
+    '</section>';
+}
 
 /* ---------- subscriptions UI (inside «المتابعة» only) ---------- */
 function subKey(type, id){ return type + ':' + id; }
@@ -4969,8 +5290,10 @@ vTDetail=function(){
   const base=baseLevelTDetail();
   if(!t) return base;
   const card=levelCoachCardHtml(t)+workoutHistoryHtml(t,10);
+  const fx=(REAL.profile&&isCoachLikeProfile(REAL.profile))?fxClientDashboardHtml(t):'';
   const marker='<section class="card accountSettings"';
-  return base.includes(marker)?base.replace(marker,card+marker):base+card;
+  const withCard=base.includes(marker)?base.replace(marker,card+marker):base+card;
+  return fx+withCard;
 };
 const baseLevelAI=vAI;
 vAI=function(){
@@ -5266,6 +5589,14 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realSubSave: (el, type, id) => handleSubscriptionAction(type, id, 'save'),
   realSubRenew: (el, type, id) => handleSubscriptionAction(type, id, 'renew'),
   realSubPauseToggle: (el, type, id) => handleSubscriptionAction(type, id, 'pauseToggle'),
+  fxTab: (el, tab) => { REAL.fxTab = tab; REAL.fxBranch = 'attention'; render(); },
+  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); },
+  fxReplay: () => { REAL.fxNonce++; render(); },
+  fxOpenCoach: (el, id) => {
+    REAL.fxCoachId = REAL.fxCoachId === id && S.screen === 'master' ? null : id;
+    render();
+    setTimeout(() => jumpTo('fx-coach-' + id), 60);
+  },
   realDashSearch: (el) => {
     REAL.dashboardSearch = el.value;
     const pos = el.selectionStart;
@@ -5355,7 +5686,7 @@ trainees = [];
 S.account = null; S.selTrainee = null; S.aiTrainee = null;
 S.coachProfile = {name:'', contact:'', whatsapp:''};
 window.__GYMK_REAL_READY__ = true;
-window.GYMK_DASHBOARD = {dashCoachMetrics, dashTraineeStage, dashCoachAlerts, dashDailySeries, dashWeeklyVolume, dashWeightPoints, dashWeightStalled, dashStreak, dashIrregularity, followupBadgeCount, traineeAlertInfo, workoutSessionsFor, latestWorkoutSession, workoutFeedback, workoutFeedbackSevere, workoutSessionHtml, workoutHistoryHtml, workoutAiSuggestions, workoutAiSuggestionsHtml, workoutAiDecisionFor, dashCoachDashboardHtml, coachLatestWorkoutsHtml};
+window.GYMK_DASHBOARD = {dashCoachMetrics, dashTraineeStage, dashCoachAlerts, dashDailySeries, dashWeeklyVolume, dashWeightPoints, dashWeightStalled, dashStreak, dashIrregularity, followupBadgeCount, traineeAlertInfo, workoutSessionsFor, latestWorkoutSession, workoutFeedback, workoutFeedbackSevere, workoutSessionHtml, workoutHistoryHtml, workoutAiSuggestions, workoutAiSuggestionsHtml, workoutAiDecisionFor, dashCoachDashboardHtml, coachLatestWorkoutsHtml, fxClientStats, fxClientDashboardHtml, fxCoachOverallHtml, fxMasterOverallHtml, fxCoachDashboardHtml};
 window.GYMK_FOLLOWUP_BADGE = followupBadgeCount;
 window.GYMK_TRAINEE_ALERT = traineeAlertInfo;
 window.GYMK_SUBSCRIPTIONS = {subDateKey, subAddDays, subDiffDays, subPeriod, subInfo,

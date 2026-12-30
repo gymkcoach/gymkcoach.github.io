@@ -553,6 +553,56 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .kpiCard{min-height:112px;padding:13px}.alertItem{flex-wrap:wrap}.alertItem .btn{flex:1 1 100%}
  .pipeGrid{grid-auto-columns:minmax(224px,84vw)}
 }
+/* animated follow-up dashboard (PowerBI-style, GYMK identity) */
+.fxDash{position:relative;overflow:hidden;padding:16px;margin-bottom:14px;border-radius:26px;
+ background:radial-gradient(520px 300px at 85% -10%,rgba(139,92,246,.34),transparent 62%),radial-gradient(420px 260px at 8% 110%,rgba(59,7,100,.5),transparent 60%),linear-gradient(160deg,rgba(49,39,112,.72),rgba(10,13,40,.92) 62%)}
+.fxHead{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}.fxHead h2{margin:0;font-size:20px}.fxHead p{margin:3px 0 0;color:var(--mut);font-size:12.5px;line-height:1.7}
+.fxTabs{display:flex;gap:7px;flex-wrap:wrap;margin:13px 0 4px}
+.fxTab{border:1px solid rgba(196,181,253,.4);background:rgba(237,233,255,.06);color:#ede9ff;border-radius:999px;padding:8px 15px;font-weight:900;font-size:13px;min-height:40px}
+.fxTab.on{background:linear-gradient(135deg,#a78bfa,#6d28d9);border-color:#c4b5fd;box-shadow:0 8px 22px rgba(109,40,217,.45)}
+.fxStage{display:grid;gap:12px;align-items:center;margin-top:10px}
+@media(min-width:860px){.fxStage{grid-template-columns:minmax(230px,320px) 1fr}}
+.fxRingWrap{position:relative;display:grid;place-items:center;padding:8px}
+.fxRing{width:min(248px,72vw);height:auto;transform:rotate(-90deg)}
+.fxRing .track{fill:none;stroke:rgba(196,181,253,.16);stroke-width:15}
+.fxRing .seg{fill:none;stroke-width:15;stroke-linecap:round;transition:stroke-dasharray 1s ease}
+.fxRingCenter{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
+.fxRingCenter b{font-size:clamp(38px,10vw,52px);line-height:1;color:#fff;font-weight:950}
+.fxRingCenter span{color:#ddd6fe;font-size:12.5px;font-weight:800;margin-top:5px;max-width:170px;line-height:1.6}
+.fxBranches{display:grid;gap:9px}
+@media(min-width:560px){.fxBranches{grid-template-columns:1fr 1fr}}
+.fxBranch{position:relative;text-align:right;width:100%;padding:13px 14px 13px 34px;border-radius:19px;color:var(--txt);
+ background:rgba(237,233,255,.065);border:1px solid rgba(196,181,253,.3);overflow:hidden;animation:fxIn .55s ease both}
+.fxBranch::before{content:"";position:absolute;inset-inline-start:0;top:14px;bottom:14px;width:4px;border-radius:99px;background:var(--fxc,#a78bfa);box-shadow:0 0 14px var(--fxc,#a78bfa)}
+.fxBranch::after{content:"";position:absolute;inset-inline-start:10px;top:50%;width:9px;height:9px;border-radius:50%;background:var(--fxc,#a78bfa);box-shadow:0 0 12px var(--fxc,#a78bfa);animation:fxPulse 1.8s ease-in-out infinite}
+.fxBranch.on{border-color:var(--fxc,#a78bfa);background:rgba(139,92,246,.18);box-shadow:0 0 0 2px rgba(167,139,250,.3)}
+.fxBranch:active{transform:scale(.985)}
+.fxBranch b{display:block;font-size:14.5px}.fxBranch .fxVal{font-size:23px;font-weight:950;color:#fff;line-height:1.25}
+.fxBranch small{display:block;color:var(--mut);font-size:11.5px;line-height:1.65;font-weight:700}
+.fxBar{height:7px;border-radius:99px;background:rgba(237,233,255,.13);margin-top:8px;overflow:hidden}
+.fxBar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--fxc,#a78bfa),#ede9ff);animation:fxGrow .9s ease both}
+.fxDetail{margin-top:12px;padding:15px;border-radius:21px;border:1px solid rgba(196,181,253,.36);background:rgba(8,10,34,.55);animation:fxIn .45s ease both}
+.fxDetail h3{margin:0 0 4px}.fxDetail .sub{margin:0}
+.fxGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:11px}
+@media(min-width:760px){.fxGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fxStat{padding:11px;border-radius:16px;background:rgba(237,233,255,.055);border:1px solid rgba(196,181,253,.22)}
+.fxStat b{display:block;font-size:19px;color:#fff;overflow-wrap:anywhere}.fxStat span{font-size:11px;color:var(--mut);font-weight:800;line-height:1.6}
+.fxWeeks{display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:12px;padding:10px 4px 0;border-bottom:1px solid rgba(196,181,253,.3)}
+.fxWeeks figure{flex:1;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.fxWeeks i{display:block;width:min(26px,80%);border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#c4b5fd,#6d28d9);animation:fxGrowY .8s ease both;transform-origin:bottom}
+.fxWeeks figcaption{font-size:9.5px;color:var(--mut);font-weight:800;white-space:nowrap}
+.fxWeeks b{font-size:11px;color:#fff}
+.fxPeople{display:grid;gap:8px;margin-top:11px}
+@media(min-width:700px){.fxPeople{grid-template-columns:1fr 1fr}}
+.fxPerson{display:flex;align-items:center;gap:10px;width:100%;text-align:right;padding:11px 12px;border-radius:17px;color:var(--txt);
+ background:rgba(237,233,255,.06);border:1px solid rgba(196,181,253,.28)}
+.fxPerson:active{transform:scale(.985)}.fxPerson b{display:block}.fxPerson small{color:var(--mut);font-weight:700;line-height:1.6}
+.fxMini{margin-inline-start:auto;text-align:center;flex:none}.fxMini b{font-size:18px;color:#fff}.fxMini span{font-size:10px;color:var(--mut);font-weight:800}
+@keyframes fxIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fxPulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.55);opacity:1}}
+@keyframes fxGrow{from{width:0}}
+@keyframes fxGrowY{from{transform:scaleY(0)}}
+@media(prefers-reduced-motion:reduce){.fxBranch,.fxDetail,.fxBar i,.fxWeeks i{animation:none}.fxBranch::after{animation:none}}
 /* red alert dots + subscriptions */
 .redDot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
  background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff;font-size:11px;font-weight:900;line-height:1;
