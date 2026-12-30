@@ -1,7 +1,7 @@
 /* GYMK Coach service worker.
    Cache only the public app shell. Never cache Supabase/Auth/API,
    signed/private videos, account data, or any cross-origin response. */
-const CACHE = 'gymk-coach-shell-v15-20261230-branch-target1';
+const CACHE = 'gymk-coach-shell-v16-20261230-security1';
 const SHELL = [
   './',
   './index.html',

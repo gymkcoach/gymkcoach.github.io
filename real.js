@@ -27,6 +27,7 @@ const REAL = {
   configured, sb:null, user:null, profile:null, coach:null,
   inviteToken: parseInviteToken(), needsProfile:false, needsInvite:false,
   authRole: null, authMode:'magic', traineeAuthMode:'login', authDraft:{}, passwordMsg:'', passwordError:'',
+  mfaFactorId:null, mfaQr:'', mfaSecret:'', mfaMsg:'', mfaError:'', mfaVerified:false,
   busy:false, loadingFor:null, inviteConflict:false,
   programmeIdByTrainee:{}, versionByTrainee:{}, persistTimers:{}, customSignedUrls:{}, customDraft:null,
   deviceId: getDeviceId(), deviceLabel: deviceLabel(), deviceStatus:null,
@@ -797,6 +798,16 @@ function gateScreenHtml(){
       '<button class="btn ghost" style="width:100%;margin-top:8px" ' + A('realLogout') + '>تسجيل خروج</button>' +
       '</section></div>';
   }
+  if(REAL.gate === 'mfaRequired'){
+    return head + '<h1>التحقق بخطوتين</h1>' +
+      '<p class="sub" style="max-width:560px;margin:0 auto">اكتب الكود المكوّن من 6 أرقام من تطبيق Authenticator عشان تفتح حساب الماستر.</p></section>' +
+      '<section class="card authForm" style="margin-top:14px">' +
+      (REAL.mfaError ? '<div class="errBox">' + esc(REAL.mfaError) + '</div>' : '') +
+      '<input class="inp" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="6">' +
+      '<button class="btn pri" style="width:100%;padding:15px;margin-top:12px" ' + A('realMfaVerify') + '>تأكيد وفتح حساب الماستر</button>' +
+      '<button class="btn ghost" style="width:100%;margin-top:8px" ' + A('realLogout') + '>تسجيل خروج</button>' +
+      '</section></div>';
+  }
   if(REAL.gate === 'subscriptionLocked'){
     const lock = ownSubscriptionLock() || {};
     const info = lock.info || {};
@@ -1029,15 +1040,26 @@ async function signInPassword(){
     {loginId: ident.value, coachUsername: ident.kind === 'username' ? ident.value : REAL.authDraft.coachUsername});
   REAL.busy = true; S.authError = ''; REAL.authMsg = 'جاري الدخول…'; render();
   try{
+    let data;
     if(ident.kind === 'username'){
-      const {data: resolved, error: resolveError} =
-        await REAL.sb.rpc('resolve_coach_login_email', {p_username: ident.value});
-      if(resolveError) throw resolveError;
-      if(!resolved) throw {code:'INVALID_CREDENTIALS', message:'invalid login credentials'};
-      email = String(resolved).toLowerCase();
+      // Secure server-side username login: the Edge Function resolves the
+      // email internally and returns only session tokens, never the email.
+      const login = await invokeFunction('coach-login',
+        {username: ident.value, password});
+      if(!login.session || !login.session.access_token || !login.session.refresh_token){
+        throw {code:'INVALID_CREDENTIALS', message:'invalid login credentials'};
+      }
+      const set = await REAL.sb.auth.setSession({
+        access_token: login.session.access_token,
+        refresh_token: login.session.refresh_token
+      });
+      if(set.error) throw set.error;
+      data = set.data;
+    }else{
+      const signed = await REAL.sb.auth.signInWithPassword({email, password});
+      if(signed.error) throw signed.error;
+      data = signed.data;
     }
-    const {data, error} = await REAL.sb.auth.signInWithPassword({email, password});
-    if(error) throw error;
     REAL.busy = false;
     clearPasswordInputs();
     REAL.user = data && data.user ? data.user : REAL.user;
@@ -1569,6 +1591,20 @@ async function loadAccount(force){
       return;
     }
     S.account = null;
+    if(isMasterProfile(REAL.profile)){
+      const aal = await REAL.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      if(!aal.error && aal.data && aal.data.nextLevel === 'aal2' &&
+         aal.data.currentLevel !== 'aal2'){
+        const listed = await REAL.sb.auth.mfa.listFactors();
+        const factor = !listed.error && listed.data
+          ? (listed.data.totp || []).find(f => f.status === 'verified') : null;
+        if(factor){
+          REAL.mfaFactorId = factor.id;
+          REAL.gate = 'mfaRequired';
+          render(); return;
+        }
+      }
+    }
     const coachState = await registerDeviceGate();
     if(coachState !== 'approved'){ render(); return; }
     await loadSubscriptions();
@@ -4305,6 +4341,65 @@ function vFollowupHtml(){
 }
 
 /* ---------- account settings: set/change password ---------- */
+async function enrollMasterMfa(){
+  if(!REAL.sb || !isMasterProfile(REAL.profile)) return;
+  REAL.mfaError = ''; REAL.mfaMsg = 'جاري تجهيز التحقق بخطوتين…'; render();
+  try{
+    const listed = await REAL.sb.auth.mfa.listFactors();
+    if(listed.error) throw listed.error;
+    const verified = ((listed.data && listed.data.totp) || [])
+      .find(f => f.status === 'verified');
+    if(verified){
+      REAL.mfaVerified = true;
+      REAL.mfaMsg = 'التحقق بخطوتين مفعّل بالفعل على حساب الماستر ✓';
+      render(); return;
+    }
+    const {data, error} = await REAL.sb.auth.mfa.enroll({
+      factorType:'totp', friendlyName:'GYMK Coach Master'
+    });
+    if(error) throw error;
+    REAL.mfaFactorId = data.id;
+    REAL.mfaQr = data.totp && data.totp.qr_code ? data.totp.qr_code : '';
+    REAL.mfaSecret = data.totp && data.totp.secret ? data.totp.secret : '';
+    REAL.mfaMsg = 'امسح الكود بتطبيق Authenticator واكتب الكود اللي هيظهر عندك.';
+  }catch(err){
+    REAL.mfaError = errAr(err, 'coach');
+    REAL.mfaMsg = '';
+  }
+  render();
+}
+async function verifyMasterMfa(){
+  const codeEl = document.getElementById('mfaCode');
+  const code = codeEl ? codeEl.value.trim() : '';
+  if(!REAL.mfaFactorId || !/^\d{6}$/.test(code)){
+    REAL.mfaError = 'اكتب الكود المكوّن من 6 أرقام من تطبيق Authenticator.';
+    render(); return;
+  }
+  REAL.mfaError = ''; REAL.mfaMsg = 'جاري تأكيد الكود…'; render();
+  try{
+    const challenge = await REAL.sb.auth.mfa.challenge({factorId: REAL.mfaFactorId});
+    if(challenge.error) throw challenge.error;
+    const verified = await REAL.sb.auth.mfa.verify({
+      factorId: REAL.mfaFactorId,
+      challengeId: challenge.data.id,
+      code
+    });
+    if(verified.error) throw verified.error;
+    REAL.mfaVerified = true;
+    REAL.mfaQr = ''; REAL.mfaSecret = '';
+    REAL.mfaMsg = 'تم تفعيل التحقق بخطوتين لحساب الماستر ✓';
+    if(REAL.gate === 'mfaRequired'){
+      REAL.gate = null;
+      render();
+      await loadAccount(true);
+      return;
+    }
+  }catch(err){
+    REAL.mfaError = 'الكود مش صح أو انتهت مدته — جرّب الكود الجديد من التطبيق.';
+    REAL.mfaMsg = '';
+  }
+  render();
+}
 function accountSettingsHtml(){
   if(!REAL.profile || !REAL.user) return '';
   const isCoach = isCoachLikeProfile(REAL.profile);
@@ -4340,6 +4435,16 @@ function accountSettingsHtml(){
     '<p class="small" style="margin:0 0 10px">8 حروف على الأقل وفيها حروف وأرقام، وما تستخدمهاش في حسابات تانية.</p>' +
     '<div class="row"><button class="btn pri" ' + (REAL.busy ? 'disabled ' : '') + A('realSetPassword') + '>احفظ كلمة السر</button>' +
     '<button class="btn ghost" ' + A('realLogout') + '>تسجيل خروج</button></div>' +
+    (isMasterProfile(REAL.profile) ?
+      '<div class="appUpdateRow"><div><b>التحقق بخطوتين للماستر</b>' +
+      '<p class="small" style="margin:3px 0 0">فعّل تطبيق Authenticator عشان حساب الماستر ما يدخلش بكلمة السر بس.</p>' +
+      (REAL.mfaError ? '<div class="errBox">' + esc(REAL.mfaError) + '</div>' : '') +
+      (REAL.mfaMsg ? '<div class="okBox">' + esc(REAL.mfaMsg) + '</div>' : '') +
+      (REAL.mfaQr ? '<div style="margin:12px 0;max-width:240px">' + REAL.mfaQr + '</div>' +
+        '<p class="small">امسح الكود بتطبيق Google Authenticator أو Microsoft Authenticator، وبعدين اكتب الكود المكوّن من 6 أرقام.</p>' +
+        '<div class="row"><input class="inp" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="6">' +
+        '<button class="btn pri" ' + A('realMfaVerify') + '>تأكيد التفعيل</button></div>' : '') +
+      '</div><button class="btn ghost" ' + A('realMfaEnroll') + '>فعّل التحقق بخطوتين</button></div>' : '') +
     '<div class="appUpdateRow"><div><b>تحديث التطبيق</b><p class="small" style="margin:3px 0 0">التحديثات بتوصل تلقائيًا، ودوس هنا لو عايز تتأكد دلوقتي.</p></div>' +
     '<button type="button" class="btn ghost" onclick="return window.gymkUpdateApp(this)">↻ حدّث التطبيق</button></div></section>';
   return h;
@@ -5586,6 +5691,8 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realPasswordLogin: () => signInPassword(),
   realPasswordSignup: () => signUpPassword(),
   realSetPassword: () => setAccountPassword(),
+  realMfaEnroll: () => enrollMasterMfa(),
+  realMfaVerify: () => verifyMasterMfa(),
   realTogglePassword: (el, id) => {
     const input = document.getElementById(id);
     if(!input) return;
