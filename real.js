@@ -3637,6 +3637,7 @@ function dashTraineeDashboardHtml(t){
    the master (aggregates only — never another coach's client details). */
 REAL.fxTab = REAL.fxTab || 'clients';
 REAL.fxBranch = REAL.fxBranch || 'attention';
+REAL.fxMasterBranch = REAL.fxMasterBranch || 'coaches';
 REAL.fxCoachId = REAL.fxCoachId || null;
 REAL.fxNonce = 0;
 function fxClampPct(v){ return v === null || v === undefined || !isFinite(v) ? null : Math.max(0, Math.min(100, Math.round(v))); }
@@ -3657,8 +3658,8 @@ function fxRingHtml(pct, label, sub, segments){
     '<div class="fxRingCenter"><b>' + (pct === null ? '—' : pct + '٪') + '</b><span>' + esc(label) +
     (sub ? '<br>' + esc(sub) : '') + '</span></div></div>';
 }
-function fxBranchHtml(key, title, value, hint, pct, color, action, delay){
-  const on = REAL.fxBranch === key;
+function fxBranchHtml(key, title, value, hint, pct, color, action, delay, onOverride){
+  const on = onOverride !== undefined ? onOverride : REAL.fxBranch === key;
   return '<button type="button" class="fxBranch' + (on ? ' on' : '') + '" style="--fxc:' + color +
     ';animation-delay:' + (delay || 0) + 'ms" ' + action + ' aria-pressed="' + on + '">' +
     '<b>' + esc(title) + '</b><span class="fxVal">' + esc(value) + '</span>' +
@@ -3816,7 +3817,7 @@ function fxCoachOverallHtml(){
       ['#a78bfa', '#34d399', '#38bdf8', '#fbbf24'][i]])
       : [['none', 'لسه مفيش بيانات', '—', 'أول مجموعات منجزة هتظهر هنا', null, '#a78bfa']];
     const pickedEx = top[Number(String(REAL.fxBranch).replace('ex', ''))] || top[0];
-    detail = '<div class="fxDetail" id="fx-detail"><h3>' + (pickedEx ? esc(pickedEx.name) + ' — ' + pickedEx.sets + ' مجموعة' : 'أكتر تمارين اتعملت') +
+    detail = '<div class="fxDetail" id="fx-overall-detail"><h3>' + (pickedEx ? esc(pickedEx.name) + ' — ' + pickedEx.sets + ' مجموعة' : 'أكتر تمارين اتعملت') +
       '</h3><p class="sub">من مجموعات عملائك المنجزة آخر 28 يوم، مش أرقام جاهزة. دوس أي تمرين فوق تشوف رقمه هنا بالظبط.</p></div>';
   } else {
     branches = [
@@ -3842,13 +3843,14 @@ function fxCoachOverallHtml(){
        {pct: fxClampPct(groups.irregular.length / total * 100) || 0, color:'#fbbf24'},
        {pct: fxClampPct(groups.attention.length / total * 100) || 0, color:'#fb7185'}]) +
     '<div class="fxBranches">' + branches.map((b, i) =>
-      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0], 'overall'), i * 90)).join('') + '</div></div>' +
     detail + '</section>';
 }
-function fxPeopleHtml(list, hint){
+function fxPeopleHtml(list, hint, detailId){
+  const did = detailId || 'fx-overall-detail';
   if(!list || !list.length)
-    return '<div class="fxDetail" id="fx-detail"><h3>مفيش حد هنا دلوقتي</h3><p class="sub">' + esc(hint) + '</p></div>';
-  return '<div class="fxDetail" id="fx-detail"><h3>' + esc(hint) + '</h3><div class="fxPeople">' + list.slice(0, 12).map(t => {
+    return '<div class="fxDetail" id="' + did + '"><h3>مفيش حد هنا دلوقتي</h3><p class="sub">' + esc(hint) + '</p></div>';
+  return '<div class="fxDetail" id="' + did + '"><h3>' + esc(hint) + '</h3><div class="fxPeople">' + list.slice(0, 12).map(t => {
     const s = fxClientStats(t);
     return '<button type="button" class="fxPerson" ' + A('openTDetail', t.id) + '>' +
       '<span class="avatar">' + initials(t.name) + '</span>' +
@@ -3954,15 +3956,15 @@ function fxMasterOverallHtml(){
       [{pct: coaches.length ? fxClampPct(approved.length / coaches.length * 100) || 0 : 0, color:'#34d399'},
        {pct: coaches.length ? fxClampPct(renewal.length / coaches.length * 100) || 0 : 0, color:'#fb7185'}]) +
     '<div class="fxBranches">' + branches.map((b, i) =>
-      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
-    (coaches.length ? '<div class="fxDetail" id="fx-detail"><h3>' +
-      (REAL.fxBranch === 'pending' ? 'المدربين اللي عندهم طلبات مستنية'
-      : REAL.fxBranch === 'renewal' ? 'المدربين اللي اشتراكهم قرب يخلص أو وقف'
-      : REAL.fxBranch === 'clients' ? 'كل المدربين مرتبين بعدد عملائهم'
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0], 'master'), i * 90, REAL.fxMasterBranch === b[0])).join('') + '</div></div>' +
+    (coaches.length ? '<div class="fxDetail" id="fx-master-detail"><h3>' +
+      (REAL.fxMasterBranch === 'pending' ? 'المدربين اللي عندهم طلبات مستنية'
+      : REAL.fxMasterBranch === 'renewal' ? 'المدربين اللي اشتراكهم قرب يخلص أو وقف'
+      : REAL.fxMasterBranch === 'clients' ? 'كل المدربين مرتبين بعدد عملائهم'
       : 'اختار مدرب تشوف شارته') + '</h3><div class="fxPeople">' +
-      (REAL.fxBranch === 'pending' ? coaches.filter(c => c.coach_status === 'pending' || (c.devices || []).some(d => d.status === 'pending'))
-      : REAL.fxBranch === 'renewal' ? renewal
-      : REAL.fxBranch === 'clients' ? coaches.slice().sort((a, b) => (Number(b.trainee_count) || 0) - (Number(a.trainee_count) || 0))
+      (REAL.fxMasterBranch === 'pending' ? coaches.filter(c => c.coach_status === 'pending' || (c.devices || []).some(d => d.status === 'pending'))
+      : REAL.fxMasterBranch === 'renewal' ? renewal
+      : REAL.fxMasterBranch === 'clients' ? coaches.slice().sort((a, b) => (Number(b.trainee_count) || 0) - (Number(a.trainee_count) || 0))
       : approved.length ? approved : coaches).map(c => { const s = fxCoachStats(c);
         return '<button type="button" class="fxPerson" ' + A('fxOpenCoach', c.id) + '>' +
           '<span class="avatar">' + initials(c.display_name) + '</span>' +
@@ -5624,7 +5626,7 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
     REAL.fxBranch = tab === 'feeling' ? 'severe' : tab === 'subs' ? 'renewal' : tab === 'muscles' ? 'ex0' : 'attention';
     render(); jumpTo('fx-overall');
   },
-  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); jumpTo('fx-detail'); },
+  fxBranch: (el, branch, scope) => { if(scope === 'master'){ REAL.fxMasterBranch = branch; render(); jumpTo('fx-master-detail'); } else { REAL.fxBranch = branch; render(); jumpTo('fx-overall-detail'); } },
   fxStatFlash: (el) => { flashEl(el); },
   fxRingGo: (el) => {
     const dash = el.closest('.fxDash');
