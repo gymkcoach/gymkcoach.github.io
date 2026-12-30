@@ -28,6 +28,8 @@ const REAL = {
   inviteToken: parseInviteToken(), needsProfile:false, needsInvite:false,
   authRole: null, authMode:'magic', traineeAuthMode:'login', authDraft:{}, passwordMsg:'', passwordError:'',
   mfaFactorId:null, mfaQr:'', mfaSecret:'', mfaMsg:'', mfaError:'', mfaVerified:false,
+  passkeys:null, passkeyMsg:'', passkeyError:'', passkeyBusy:false, passkeySupported:null,
+  biometricUnlockedFor:null, recoveryCodes:[], recoveryMsg:'', showFallback:false,
   busy:false, loadingFor:null, inviteConflict:false,
   programmeIdByTrainee:{}, versionByTrainee:{}, persistTimers:{}, customSignedUrls:{}, customDraft:null,
   deviceId: getDeviceId(), deviceLabel: deviceLabel(), deviceStatus:null,
@@ -778,6 +780,190 @@ function authTabBtn(tab, label, desc){
     '" class="card selCard ' + (on ? 'on' : '') + '" style="text-align:right;width:100%" ' + A('realRole', tab) + '>' +
     '<span class="checkDot">✓</span><h3 style="margin:4px 0 2px">' + label + '</h3><span class="small">' + desc + '</span></button>';
 }
+
+/* ---------- biometric second factor (WebAuthn passkey) ---------- */
+function passkeyHint(){
+  try{ return JSON.parse(localStorage.getItem('gymk_passkey_hint') || 'null'); }catch(e){ return null; }
+}
+function savePasskeyHint(hint){
+  try{
+    if(hint) localStorage.setItem('gymk_passkey_hint', JSON.stringify(hint));
+    else localStorage.removeItem('gymk_passkey_hint');
+  }catch(e){}
+}
+function b64urlToBytes(value){
+  const str = String(value || '').replace(/-/g,'+').replace(/_/g,'/');
+  const pad = str.length % 4 ? '='.repeat(4 - (str.length % 4)) : '';
+  const bin = atob(str + pad);
+  const out = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function bytesToB64url(buffer){
+  const bytes = new Uint8Array(buffer);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+async function passkeyPlatformAvailable(){
+  if(REAL.passkeySupported !== null) return REAL.passkeySupported;
+  try{
+    REAL.passkeySupported = !!(window.isSecureContext && window.PublicKeyCredential &&
+      PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable &&
+      await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable());
+  }catch(e){ REAL.passkeySupported = false; }
+  return REAL.passkeySupported;
+}
+function passkeyErrorAr(err){
+  const name = err && err.name, code = err && err.code;
+  if(code === 'DEVICE_NOT_APPROVED') return 'لازم الجهاز ده يكون معتمد الأول قبل تفعيل البصمة عليه.';
+  if(code === 'NO_PASSKEY') return 'مفيش بصمة مفعّلة للحساب ده على النطاق ده — استخدم كود الاسترداد أو كود Authenticator.';
+  if(code === 'RECOVERY_INVALID') return 'كود الاسترداد مش صح أو اتستخدم قبل كده — جرّب كود تاني من اللي حفظتهم.';
+  if(name === 'NotAllowedError') return 'التحقق بالبصمة اتلغى أو ما كملش — دوس وحاول تاني، أو استخدم البديل تحت.';
+  if(name === 'InvalidStateError') return 'البصمة مفعّلة بالفعل على الجهاز ده.';
+  if(name === 'NotSupportedError') return 'الجهاز أو المتصفح ده مش بيدعم بصمة اليد/الوش هنا — استخدم البديل.';
+  return 'التحقق بالبصمة ما كملش — اتأكد من النت وحاول تاني، أو استخدم البديل.';
+}
+async function refreshPasskeys(){
+  if(!REAL.sb || !REAL.user) return;
+  try{
+    const data = await invokeFunction('passkey-auth', {action:'list'});
+    REAL.passkeys = data.credentials || [];
+  }catch(e){ REAL.passkeys = REAL.passkeys || []; }
+  await passkeyPlatformAvailable();
+}
+function hasPasskeyForThisOrigin(){
+  return !!(REAL.passkeys && REAL.passkeys.some(c => c.rp_id === location.hostname));
+}
+async function biometricGateNeeded(){
+  if(!REAL.user || REAL.biometricUnlockedFor === REAL.user.id) return false;
+  await refreshPasskeys();
+  return hasPasskeyForThisOrigin();
+}
+function serializeCredential(cred){
+  const r = cred.response;
+  const out = {id: cred.id, rawId: bytesToB64url(cred.rawId), type: cred.type, response:{
+    clientDataJSON: bytesToB64url(r.clientDataJSON)
+  }};
+  if(r.attestationObject) out.response.attestationObject = bytesToB64url(r.attestationObject);
+  if(r.authenticatorData) out.response.authenticatorData = bytesToB64url(r.authenticatorData);
+  if(r.signature) out.response.signature = bytesToB64url(r.signature);
+  if(r.userHandle) out.response.userHandle = bytesToB64url(r.userHandle);
+  if(r.getTransports){ try{ out.response.transports = r.getTransports(); }catch(e){} }
+  return out;
+}
+async function registerPasskey(){
+  if(REAL.passkeyBusy) return;
+  REAL.passkeyBusy = true; REAL.passkeyError = ''; REAL.passkeyMsg = 'جاري تفعيل البصمة… هيظهر لك طلب بصمة الإيد أو الوش.'; render();
+  try{
+    if(!await passkeyPlatformAvailable()) throw {name:'NotSupportedError'};
+    const data = await invokeFunction('passkey-auth', {action:'register-options'});
+    const pk = data.publicKey;
+    pk.challenge = b64urlToBytes(pk.challenge);
+    pk.user.id = b64urlToBytes(pk.user.id);
+    pk.excludeCredentials = (pk.excludeCredentials || []).map(c => Object.assign({}, c, {id:b64urlToBytes(c.id)}));
+    const cred = await navigator.credentials.create({publicKey: pk});
+    if(!cred) throw {name:'NotAllowedError'};
+    const verified = await invokeFunction('passkey-auth', {
+      action:'register-verify', credential: serializeCredential(cred), label: REAL.deviceLabel
+    });
+    savePasskeyHint({userId: REAL.user.id, credentialId: verified.credentialId, rpId: location.hostname});
+    REAL.biometricUnlockedFor = REAL.user.id;
+    REAL.recoveryCodes = verified.recoveryCodes || [];
+    REAL.passkeyMsg = 'اتفعّلت البصمة كعامل تاني ✓ بعد اليوزر وكلمة السر هتفتح ببصمة إيدك أو وشك بدل كود الأرقام.';
+    await refreshPasskeys();
+  }catch(err){ REAL.passkeyError = passkeyErrorAr(err); REAL.passkeyMsg = ''; }
+  REAL.passkeyBusy = false; render();
+}
+async function unlockWithBiometric(){
+  if(REAL.passkeyBusy) return;
+  REAL.passkeyBusy = true; REAL.passkeyError = ''; REAL.passkeyMsg = 'حط بصمتك أو بص للكاميرا…'; render();
+  try{
+    const data = await invokeFunction('passkey-auth', {action:'unlock-options'});
+    const pk = data.publicKey;
+    pk.challenge = b64urlToBytes(pk.challenge);
+    pk.allowCredentials = (pk.allowCredentials || []).map(c => Object.assign({}, c, {id:b64urlToBytes(c.id)}));
+    const cred = await navigator.credentials.get({publicKey: pk});
+    if(!cred) throw {name:'NotAllowedError'};
+    await invokeFunction('passkey-auth', {action:'unlock-verify', credential: serializeCredential(cred)});
+    REAL.biometricUnlockedFor = REAL.user.id;
+    REAL.gate = null; REAL.passkeyMsg = ''; REAL.passkeyBusy = false;
+    // Master TOTP remains a fallback, not a second numeric prompt after
+    // a successful biometric when biometric was chosen instead of the code.
+    if(isMasterProfile(REAL.profile)) REAL.mfaVerified = true;
+    await loadAccount(true);
+    return;
+  }catch(err){ REAL.passkeyError = passkeyErrorAr(err); REAL.passkeyMsg = ''; REAL.showFallback = true; }
+  REAL.passkeyBusy = false; render();
+}
+async function unlockWithRecovery(){
+  const el = document.getElementById('recoveryCode');
+  const code = el ? el.value.trim() : '';
+  if(!code){ REAL.passkeyError = 'اكتب كود استرداد من اللي حفظتهم وقت تفعيل البصمة.'; render(); return; }
+  REAL.passkeyBusy = true; REAL.passkeyError = ''; render();
+  try{
+    await invokeFunction('passkey-auth', {action:'recovery-verify', code});
+    REAL.biometricUnlockedFor = REAL.user.id;
+    REAL.gate = null; REAL.passkeyBusy = false; REAL.showFallback = false;
+    if(isMasterProfile(REAL.profile)) REAL.mfaVerified = true;
+    await loadAccount(true);
+    return;
+  }catch(err){ REAL.passkeyError = passkeyErrorAr(err); }
+  REAL.passkeyBusy = false; render();
+}
+async function regenerateRecoveryCodes(){
+  const ok = await askConfirm('هنعمل 8 أكواد استرداد جديدة، والأكواد القديمة اللي ما اتستخدمتش هتتلغي. أكمل؟',
+    {confirmLabel:'اعمل أكواد جديدة'});
+  if(!ok) return;
+  REAL.passkeyBusy = true; REAL.passkeyError = ''; render();
+  try{
+    const data = await invokeFunction('passkey-auth', {action:'recovery-generate'});
+    REAL.recoveryCodes = data.recoveryCodes || [];
+    REAL.passkeyMsg = 'دي أكواد الاسترداد الجديدة — احفظها في مكان آمن، كل كود بيشتغل مرة واحدة.';
+  }catch(err){ REAL.passkeyError = passkeyErrorAr(err); }
+  REAL.passkeyBusy = false; render();
+}
+async function deletePasskey(credentialId){
+  const ok = await askConfirm('هنلغي البصمة دي من الحساب. بعدها الدخول هيبقى باليوزر وكلمة السر، والماستر يقدر يستخدم كود Authenticator لو مفعّله. أكمل؟',
+    {confirmLabel:'إلغاء البصمة', danger:true});
+  if(!ok) return;
+  REAL.passkeyBusy = true; REAL.passkeyError = ''; render();
+  try{
+    await invokeFunction('passkey-auth', {action:'delete', credentialId});
+    const hint = passkeyHint();
+    if(hint && hint.credentialId === credentialId) savePasskeyHint(null);
+    REAL.passkeyMsg = 'اتلغت البصمة من الجهاز ده ✓';
+    await refreshPasskeys();
+  }catch(err){ REAL.passkeyError = passkeyErrorAr(err); }
+  REAL.passkeyBusy = false; render();
+}
+function passkeySettingsHtml(){
+  const hint = passkeyHint();
+  const list = REAL.passkeys || [];
+  const mine = list.filter(c => c.rp_id === location.hostname);
+  let h = '<div class="appUpdateRow"><div><b>التحقق الثنائي بالبصمة</b>' +
+    '<p class="small" style="margin:3px 0 0">بعد اليوزر وكلمة السر، افتح ببصمة إيدك أو وشك بدل كود الأرقام. الدعوات وطريقة الدخول زي ما هي، ولو البصمة مش متاحة هتستخدم كود استرداد' +
+    (isMasterProfile(REAL.profile) ? ' أو كود Authenticator' : '') + '.</p>' +
+    (REAL.passkeyError ? '<div class="errBox">' + esc(REAL.passkeyError) + '</div>' : '') +
+    (REAL.passkeyMsg ? '<div class="okBox">' + esc(REAL.passkeyMsg) + '</div>' : '') +
+    (REAL.passkeySupported === false ? '<p class="small">المتصفح/الجهاز ده مش ظاهر له بصمة متاحة هنا. جرّب من Chrome على موبايلك ومن نفس لينك البرنامج الرسمي.</p>' : '') +
+    (mine.length ? mine.map(c => '<div class="kv"><span>' + esc(c.label || 'بصمة / بصمة وش') +
+      (hint && hint.credentialId === c.credential_id ? ' — الجهاز ده ✓' : '') + '</span><b>' +
+      (c.last_used_at ? 'آخر استخدام ' + esc(fmtDateTime(c.last_used_at)) : 'مفعّلة') + '</b></div>' +
+      '<button class="btn ghost sm" ' + (REAL.passkeyBusy ? 'disabled ' : '') + A('realPasskeyDelete', c.credential_id) + '>إلغاء البصمة دي</button>').join('')
+      : '<p class="small">لسه مش مفعّلة على اللينك ده.</p>') +
+    (REAL.recoveryCodes && REAL.recoveryCodes.length ?
+      '<div class="okBox" style="margin-top:10px"><b>أكواد الاسترداد — احفظها دلوقتي، مش هتظهر تاني:</b><br>' +
+      REAL.recoveryCodes.map(c => '<span dir="ltr" style="display:inline-block;margin:4px 8px;font-weight:700">' + esc(c) + '</span>').join('') +
+      '<br><button class="btn ghost sm" ' + A('realRecoveryCopy') + '>انسخ الأكواد</button></div>' : '') +
+    '</div><div style="display:flex;flex-direction:column;gap:8px">' +
+    '<button class="btn pri" ' + (REAL.passkeyBusy ? 'disabled ' : '') + A('realPasskeyRegister') + '>' +
+    (mine.length ? 'فعّل بصمة جهاز تاني' : 'فعّل بصمة الإيد / الوش') + '</button>' +
+    (mine.length ? '<button class="btn ghost" ' + (REAL.passkeyBusy ? 'disabled ' : '') + A('realRecoveryRegenerate') + '>أكواد استرداد جديدة</button>' : '') +
+    '</div></div>';
+  return h;
+}
+
 function gateScreenHtml(){
   const name = REAL.profile ? esc(String(REAL.profile.display_name || '').split(' ')[0]) : '';
   const head = '<div class="authWrap"><section class="card hero authHero"><div class="authLogo">G</div>';
@@ -785,6 +971,26 @@ function gateScreenHtml(){
   const actions = '<div class="row" style="justify-content:center;margin-top:16px">' +
     '<button class="btn pri" ' + (REAL.busy ? 'disabled ' : '') + A('realGateRefresh') + '>حدّث وحاول تاني</button>' +
     '<button class="btn ghost" ' + A('realLogout') + '>تسجيل خروج</button></div>';
+  if(REAL.gate === 'biometricRequired'){
+    const masterTotp = isMasterProfile(REAL.profile) && REAL.mfaFactorId;
+    return head + '<h1>افتح ببصمتك</h1>' +
+      '<p class="sub" style="max-width:560px;margin:0 auto">دخلت باليوزر وكلمة السر ✓ دي خطوة التحقق التانية: حط بصمة إيدك أو بصمة وشك بدل كود الأرقام.</p></section>' +
+      '<section class="card authForm" style="margin-top:14px;text-align:center">' +
+      (REAL.passkeyError ? '<div class="errBox">' + esc(REAL.passkeyError) + '</div>' : '') +
+      (REAL.passkeyMsg ? '<div class="okBox" style="margin-bottom:12px">' + esc(REAL.passkeyMsg) + '</div>' : '') +
+      '<button class="btn pri" style="width:100%;padding:16px;font-size:16px" ' + (REAL.passkeyBusy ? 'disabled ' : '') + A('realBiometricUnlock') + '>👆 افتح ببصمة الإيد / الوش</button>' +
+      '<button class="btn ghost" style="width:100%;margin-top:10px" ' + A('realShowFallback') + '>البصمة مش متاحة — استخدم بديل</button>' +
+      (REAL.showFallback ?
+        '<div style="margin-top:14px;text-align:right"><label class="f" for="recoveryCode">كود الاسترداد</label>' +
+        '<input class="inp" id="recoveryCode" dir="ltr" style="text-align:left" placeholder="XXXX-XXXX-XXXX" autocomplete="one-time-code">' +
+        '<button class="btn gold" style="width:100%;padding:14px;margin-top:10px" ' + (REAL.passkeyBusy ? 'disabled ' : '') + A('realRecoveryUnlock') + '>افتح بكود الاسترداد</button>' +
+        (masterTotp ? '<label class="f" for="mfaCode" style="margin-top:14px">أو كود Authenticator للماستر</label>' +
+          '<input class="inp" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="6">' +
+          '<button class="btn ghost" style="width:100%;padding:14px;margin-top:10px" ' + A('realMfaVerify') + '>افتح بكود Authenticator</button>' : '') +
+        '</div>' : '') +
+      '<button class="btn ghost" style="width:100%;margin-top:10px" ' + A('realLogout') + '>تسجيل خروج</button>' +
+      '</section></div>';
+  }
   if(REAL.gate === 'mustChange'){
     return head + '<h1>غيّر كلمة السر المؤقتة</h1>' +
       '<p class="sub" style="max-width:560px;margin:0 auto">أهلًا يا ' + name + ' — لازم تعمل كلمة سر جديدة من اختيارك قبل ما تكمل. كلمة السر المؤقتة اللي اتبعتت لك مش هتفضل شغالة بعد التغيير.</p></section>' +
@@ -872,7 +1078,7 @@ vAuth = function(){
       (REAL.inviteToken ? '<div class="okBox" style="margin-top:12px">فتحت لينك دعوة قديم — حساب المتدرب بيتعمل من مدربه باسم مستخدم وكلمة سر مؤقتة، والمتدرب بيدخل بيهم من «دخول المتدرب».</div>' : '') +
       '<p class="small" style="margin-top:12px">لحد ما الإعداد يخلص، مفيش حسابات حقيقية هنا.</p></section></div>';
   }
-  if(REAL.gate && REAL.profile) return gateScreenHtml();
+  if(REAL.gate && (REAL.profile || REAL.gate === 'biometricRequired')) return gateScreenHtml();
   if(REAL.needsProfile){
     const internal = REAL.user && isInternalEmail(REAL.user.email);
     if(internal){
@@ -1569,6 +1775,26 @@ async function loadAccount(force){
       REAL.needsProfile = true; S.account = null; render(); return;
     }
     REAL.needsProfile = false;
+    // Second factor: biometric replaces the numeric code when registered.
+    // Master TOTP factor is loaded only as a fallback on the same gate.
+    if(isMasterProfile(REAL.profile) && !REAL.mfaVerified){
+      try{
+        const aal = await REAL.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        if(!aal.error && aal.data && aal.data.nextLevel === 'aal2' && aal.data.currentLevel !== 'aal2'){
+          const listed = await REAL.sb.auth.mfa.listFactors();
+          const factor = !listed.error && listed.data
+            ? (listed.data.totp || []).find(f => f.status === 'verified') : null;
+          if(factor) REAL.mfaFactorId = factor.id;
+        }
+      }catch(e){}
+    }
+    if(await biometricGateNeeded()){
+      REAL.gate = 'biometricRequired'; S.account = null; render(); return;
+    }
+    if(isMasterProfile(REAL.profile) && REAL.mfaFactorId && !REAL.mfaVerified &&
+       REAL.biometricUnlockedFor !== REAL.user.id){
+      REAL.gate = 'mfaRequired'; S.account = null; render(); return;
+    }
     if(REAL.profile.role === 'trainee'){
       S.account = null;
       if(REAL.profile.access_disabled){
@@ -1587,24 +1813,11 @@ async function loadAccount(force){
       // redeeming only links this existing account, it creates nothing.
       if(REAL.inviteToken) await redeemInvite(REAL.inviteToken);
       await loadTraineeData();
+      await refreshPasskeys();
       render();
       return;
     }
     S.account = null;
-    if(isMasterProfile(REAL.profile)){
-      const aal = await REAL.sb.auth.mfa.getAuthenticatorAssuranceLevel();
-      if(!aal.error && aal.data && aal.data.nextLevel === 'aal2' &&
-         aal.data.currentLevel !== 'aal2'){
-        const listed = await REAL.sb.auth.mfa.listFactors();
-        const factor = !listed.error && listed.data
-          ? (listed.data.totp || []).find(f => f.status === 'verified') : null;
-        if(factor){
-          REAL.mfaFactorId = factor.id;
-          REAL.gate = 'mfaRequired';
-          render(); return;
-        }
-      }
-    }
     const coachState = await registerDeviceGate();
     if(coachState !== 'approved'){ render(); return; }
     await loadSubscriptions();
@@ -1616,6 +1829,7 @@ async function loadAccount(force){
       savePendingInvite({token: REAL.inviteToken, role:'trainee'});
     }
     await loadCoachData();
+    await refreshPasskeys();
     render();
   }catch(err){
     S.authError = errAr(err, REAL.profile && REAL.profile.role === 'trainee' ? 'trainee' : 'coach');
@@ -1631,6 +1845,7 @@ async function logout(){
   try{ if(REAL.sb) await REAL.sb.auth.signOut(); }catch(e){}
   REAL.user = null; REAL.profile = null; REAL.coach = null; REAL.needsProfile = false; REAL.needsInvite = false;
   REAL.gate = null; REAL.gateMsg = ''; REAL.deviceStatus = null; REAL.passwordChangedPendingComplete = false;
+  REAL.biometricUnlockedFor = null; REAL.passkeys = null; REAL.recoveryCodes = []; REAL.showFallback = false; REAL.mfaVerified = false; REAL.mfaFactorId = null;
   REAL.devicesByTrainee = {}; REAL.pendingDevices = []; REAL.devicesError = '';
   REAL.credSuccess = null; REAL.credDraft = {}; REAL.credError = ''; REAL.adminError = '';
   REAL.resetFor = null; REAL.resetDraft = {};
@@ -4388,7 +4603,8 @@ async function verifyMasterMfa(){
     REAL.mfaVerified = true;
     REAL.mfaQr = ''; REAL.mfaSecret = '';
     REAL.mfaMsg = 'تم تفعيل التحقق بخطوتين لحساب الماستر ✓';
-    if(REAL.gate === 'mfaRequired'){
+    if(REAL.gate === 'mfaRequired' || REAL.gate === 'biometricRequired'){
+      REAL.biometricUnlockedFor = REAL.user ? REAL.user.id : null;
       REAL.gate = null;
       render();
       await loadAccount(true);
@@ -4445,6 +4661,7 @@ function accountSettingsHtml(){
         '<div class="row"><input class="inp" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" maxlength="6">' +
         '<button class="btn pri" ' + A('realMfaVerify') + '>تأكيد التفعيل</button></div>' : '') +
       '</div><button class="btn ghost" ' + A('realMfaEnroll') + '>فعّل التحقق بخطوتين</button></div>' : '') +
+    passkeySettingsHtml() +
     '<div class="appUpdateRow"><div><b>تحديث التطبيق</b><p class="small" style="margin:3px 0 0">التحديثات بتوصل تلقائيًا، ودوس هنا لو عايز تتأكد دلوقتي.</p></div>' +
     '<button type="button" class="btn ghost" onclick="return window.gymkUpdateApp(this)">↻ حدّث التطبيق</button></div></section>';
   return h;
@@ -5692,6 +5909,13 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realPasswordSignup: () => signUpPassword(),
   realSetPassword: () => setAccountPassword(),
   realMfaEnroll: () => enrollMasterMfa(),
+  realPasskeyRegister: () => registerPasskey(),
+  realPasskeyDelete: (el, id) => deletePasskey(id),
+  realBiometricUnlock: () => unlockWithBiometric(),
+  realRecoveryUnlock: () => unlockWithRecovery(),
+  realRecoveryRegenerate: () => regenerateRecoveryCodes(),
+  realRecoveryCopy: () => copyText((REAL.recoveryCodes || []).join('\n'), 'اتنسخت أكواد الاسترداد ✓ احفظها في مكان آمن'),
+  realShowFallback: () => { REAL.showFallback = !REAL.showFallback; render(); },
   realMfaVerify: () => verifyMasterMfa(),
   realTogglePassword: (el, id) => {
     const input = document.getElementById(id);
