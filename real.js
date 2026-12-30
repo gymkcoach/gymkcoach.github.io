@@ -1634,7 +1634,7 @@ createInvite = async function(){
     status: 'مستنية التفعيل — اللينك صالح لحد ' + new Date(row.expires_at).toLocaleDateString('ar-EG')};
   S.inviteCode = link; S.authCode = row.token;
   render();
-  setTimeout(() => jumpTo(S.screen === 'assign' ? 'as-new' : 'dash-invite'), 70);
+  jumpTo(S.screen === 'assign' ? 'as-new' : 'dash-invite');
   toast('اتعمل لينك دعوة قديم خاص بـ ' + name + ' للنسخ بس — حساب المتدرب نفسه بيتعمل من «اعمل حساب متدرب» باسم مستخدم وكلمة سر مؤقتة');
 };
 inviteText = function(){
@@ -2008,7 +2008,7 @@ async function createTraineeAccount(){
     REAL.credDraft = {};
     return data;
   }, 'اتعمل حساب ' + name + ' ✓ ابعت له اسم المستخدم وكلمة السر المؤقتة من الكارت اللي تحت',
-  () => setTimeout(() => jumpTo(S.screen === 'assign' ? 'as-new' : 'dash-invite'), 80));
+  () => jumpTo(S.screen === 'assign' ? 'as-new' : 'dash-invite'));
 }
 async function resetTraineePassword(id){
   captureResetDraft(id);
@@ -2025,7 +2025,7 @@ async function resetTraineePassword(id){
     REAL.resetFor = null; delete REAL.resetDraft[id];
     return data;
   }, 'اتعملت كلمة سر مؤقتة جديدة لـ ' + t.name + ' ✓ ابعتها له من كارت النسخ',
-  () => setTimeout(() => jumpTo(S.screen === 'tdetail' ? 'td-account' : 'dash-invite'), 80));
+  () => jumpTo(S.screen === 'tdetail' ? 'td-account' : 'dash-invite'));
 }
 async function setTraineeAccess(id, disabled){
   const t = trainees.find(x => x.id === id);
@@ -2322,7 +2322,7 @@ tCard = function(t){
   const alert = typeof traineeAlertInfo === 'function' ? traineeAlertInfo(t.id) : null;
   const irregularity = alert ? alert.irregularity : dashIrregularity(t);
   const subState = alert ? alert.subscription : subInfo(currentSubscription('trainee', t.id));
-  return '<article class="card tCard"><div class="row"><div class="avatar">' + initials(t.name) + '</div>' +
+  return '<article class="card tCard" ' + A('openTDetail', t.id) + ' role="button" tabindex="0" aria-label="افتح شارت ' + esc(t.name) + '"><div class="row"><div class="avatar">' + initials(t.name) + '</div>' +
     '<div style="flex:1;min-width:140px"><h3 style="margin:0">' +
     redDotHtml(alert ? alert.count : 0,
       irregularity.irregular ? 'غير منتظم: ' + irregularity.reasons.join(' • ') : subState.label, true) +
@@ -2554,7 +2554,7 @@ function masterCoachCardHtml(c){
   const approvedCount = devices.filter(d => d.status === 'approved').length;
   const limitVal = REAL.masterLimitDraft[c.id] != null
     ? REAL.masterLimitDraft[c.id] : (c.allowed_device_limit || 1);
-  let h = '<article class="card" style="margin-bottom:12px"><div class="row">' +
+  let h = '<article class="card" id="coach-card-' + esc(c.id) + '" style="margin-bottom:12px"><div class="row">' +
     '<div class="avatar">' + initials(c.display_name) + '</div>' +
     '<div style="flex:1;min-width:160px"><h3 style="margin:0">' + esc(c.display_name) + '</h3>' +
     '<span class="small">' + (c.username ? 'اسم المستخدم: <span dir="ltr">' + esc(c.username) + '</span> • ' : '') +
@@ -3037,7 +3037,7 @@ function workoutAiOpenBuilder(tid, sessionKey, suggestionKey){
     });
   }
   S.assignSel = [tid]; S.briefClient = tid; S.mode = 'coach'; go('builder');
-  setTimeout(() => jumpTo('b-items'), 80);
+  jumpTo('b-items');
   toast('فتحت التعديل المقترح في المنشئ — راجعه وعدّله واحفظ وابعت بنفسك. مفيش حاجة اتبعتت تلقائيًا');
 }
 
@@ -3058,7 +3058,8 @@ function workoutSessionHtml(t, session, compact){
     session.doneExercises + '/' + session.exercises.length + ' تمرين مكتمل • ' + session.doneSets + ' مجموعة مسجلة</span></div>' +
     (severe ? '<span class="tag" style="background:rgba(220,38,38,.25);color:#fecaca">ألم/تعب عالي</span>'
       : session.completed ? '<span class="tag g">اليوم مكتمل ✓</span>' : '<span class="tag y">لسه ما قفلش اليوم</span>') +
-     '</div>' + ex + workoutFeedbackHtml(session.feedback) +
+     (compact && t && t.id ? '<button class="btn pri sm" ' + A('openTDetail', t.id) + '>افتح شارت ' + esc(String(t.name || 'العميل').split(' ')[0]) + '</button>' : '') +
+    '</div>' + ex + workoutFeedbackHtml(session.feedback) +
     workoutAiSuggestionsHtml(t, session, compact) + '</section>';
 }
 function coachLatestWorkoutsHtml(){
@@ -3332,8 +3333,8 @@ function dashStreak(logs, now){
 function dashFmt(value, suffix){
   return value === null || value === undefined ? '—' : value + (suffix || '');
 }
-function dashKpi(icon, label, value, hint, delta, deltaClass){
-  return '<article class="card kpiCard"><div class="kpiTop"><span class="kpiIco">' + icon + '</span><span>' + label + '</span></div>' +
+function dashKpi(icon, label, value, hint, delta, deltaClass, action){
+  return '<article class="card kpiCard" ' + (action || '') + ' role="button" tabindex="0"><div class="kpiTop"><span class="kpiIco">' + icon + '</span><span>' + label + '</span></div>' +
     '<div class="kpiValue">' + value + '</div><div class="kpiHint">' + hint + '</div>' +
     (delta ? '<div class="kpiDelta ' + (deltaClass || '') + '">' + delta + '</div>' : '') + '</article>';
 }
@@ -3464,7 +3465,7 @@ function dashAlertsHtml(alerts){
       : a.action === 'dash-devices' ? A('railGo', 'dash', 'dash-devices')
       : a.action === 'subscriptions' ? A('railGo', 'followup', 'dash-subscriptions')
       : A('openTDetail', a.trainee.id);
-    return '<div class="alertItem' + (urgent ? ' urgent' : '') + '"><span class="alertIco">' + (urgent ? '!' : '•') + '</span>' +
+    return '<div class="alertItem' + (urgent ? ' urgent' : '') + '" ' + action + ' role="button" tabindex="0"><span class="alertIco">' + (urgent ? '!' : '•') + '</span>' +
       '<div class="alertBody"><b>' + esc(a.title || 'متابعة') + '</b><p>' + esc(a.text || a.detail || '') + '</p></div>' +
       '<button class="btn sm ' + (urgent ? 'gold' : '') + '" ' + action + '>' + esc(a.label || a.actionLabel || 'افتح المتابعة') + '</button></div>';
   }).join('') + '</div>' +
@@ -3489,18 +3490,18 @@ function dashCoachDashboardHtml(){
     '<div class="kpiGrid">' +
       dashKpi('◉', isMaster ? 'متدربينك' : 'المتدربين', metrics.trainees,
         isMaster ? 'مرتبطين بيك انت كمدرب' : 'مرتبطين بحسابك دلوقتي',
-        isMaster ? masterCounts.coaches + ' مدرب • ' + masterTrainees + ' متدرب عند كل المدربين' : '', '') +
+        isMaster ? masterCounts.coaches + ' مدرب • ' + masterTrainees + ' متدرب عند كل المدربين' : '', '', A('railGo', 'followup', 'dash-pipeline')) +
       dashKpi('✓', 'التزام آخر 7 أيام', dashFmt(metrics.adherence7, '٪'),
         metrics.exerciseLogs7 ? metrics.completedExercise7 + ' من ' + metrics.exerciseLogs7 + ' تمرين مسجل اكتمل' : 'لسه مفيش تسجيلات تمرين آخر 7 أيام',
         metrics.adherence7 === null ? 'مفيش بيانات كفاية' : metrics.adherence7 >= 80 ? 'إيقاع كويس' : 'محتاج متابعة',
-        metrics.adherence7 === null ? 'warn' : metrics.adherence7 >= 80 ? '' : 'warn') +
+        metrics.adherence7 === null ? 'warn' : metrics.adherence7 >= 80 ? '' : 'warn', A('railGo', 'followup', 'dash-charts')) +
       dashKpi('↗', 'تمارين مكتملة', metrics.workouts7,
-        'أيام تمرين اتقفلت آخر 7 أيام من كل متدربينك', '', '') +
+        'أيام تمرين اتقفلت آخر 7 أيام من كل متدربينك', '', '', A('railGo', 'followup', 'dash-workouts')) +
       dashKpi('!', 'متابعات مستحقة', metrics.followUps,
         metrics.urgentFollowUps ? metrics.urgentFollowUps + ' منها عاجلة' : 'مفيش متابعات عاجلة',
         isMaster && (masterCounts.pendingCoaches || masterCounts.pendingDevices)
           ? masterCounts.pendingCoaches + ' طلب حساب و' + masterCounts.pendingDevices + ' طلب جهاز مدرب' : '',
-        metrics.urgentFollowUps ? 'bad' : metrics.followUps ? 'warn' : '') +
+        metrics.urgentFollowUps ? 'bad' : metrics.followUps ? 'warn' : '', A('railGo', 'followup', 'dash-alerts')) +
     '</div>' +
     secHead(1, 'Pipeline المتابعة', 'المرحلة مشتقة من البرنامج وآخر تسجيل وآخر check-in وطلبات الأجهزة — مش حالة محفوظة جديدة.', 'dash-pipeline') +
     dashPipelineHtml(metrics) +
@@ -3511,19 +3512,19 @@ function dashCoachDashboardHtml(){
     coachSubscriptionsHtml() +
     secHead(4, 'الشارتات', 'من تسجيلات التمرين والـcheck-ins الحقيقية المحملة لحسابك.', 'dash-charts') +
     '<div class="chartGrid">' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>تمارين مكتملة آخر 7 أيام</h3>' +
+      '<section class="card chartCard" id="chart-card-1" ' + A('jump', 'chart-card-1') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>تمارين مكتملة آخر 7 أيام</h3>' +
       '<p class="small">عدد المتدربين اللي قفلوا يوم تمرين كل يوم</p></div><span class="tag">workout_logs</span></div>' +
       dashBarChart(daily, 'workouts', 'تمرين', 'لسه مفيش أيام تمرين مكتملة آخر 7 أيام.') +
       '<div class="chartLegend"><span><i></i>أيام مكتملة</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>حجم التدريب الأسبوعي</h3>' +
+      '<section class="card chartCard" id="chart-card-2" ' + A('jump', 'chart-card-2') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>حجم التدريب الأسبوعي</h3>' +
       '<p class="small">مجموعات منجزة فعليًا آخر 6 أسابيع</p></div><span class="tag">sets</span></div>' +
       dashBarChart(volume, 'sets', 'مجموعة', 'لسه مفيش مجموعات منجزة مسجلة عشان نحسب حجم التدريب.') +
       '<div class="chartLegend"><span><i></i>مجموعات منجزة</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزن ' + (selected ? esc(selected.name) : 'المتدرب') + '</h3>' +
+      '<section class="card chartCard" id="chart-card-3" ' + A('jump', 'chart-card-3') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزن ' + (selected ? esc(selected.name) : 'المتدرب') + '</h3>' +
       '<p class="small">من قياسات الوزن في الـcheck-ins، واختار متدرب من كروته تحت لتغييره</p></div><span class="tag">check_ins</span></div>' +
       dashLineChart(weightPoints, 'كجم', selected ? 'محتاج قياسين وزن على الأقل في الـcheck-ins عشان يظهر اتجاه حقيقي.' : 'لسه مفيش متدربين مرتبطين بيك.') +
       '<div class="chartLegend"><span><i></i>الوزن المسجل</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>سعرات ' + (selected ? esc(selected.name) : 'المتدرب') + ' مقابل الهدف</h3>' +
+      '<section class="card chartCard" id="chart-card-4" ' + A('jump', 'chart-card-4') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>سعرات ' + (selected ? esc(selected.name) : 'المتدرب') + ' مقابل الهدف</h3>' +
       '<p class="small">هدف منشور وتقدير من آخر التزام تغذية مسجل</p></div><span class="tag">nutrition</span></div>' +
       (selected ? dashCaloriesChart(selected) : '<div class="chartEmpty">لسه مفيش متدربين مرتبطين بيك.</div>') +
       '</section>' +
@@ -3548,13 +3549,13 @@ function dashMasterDashboardHtml(){
   ];
   return fxMasterOverallHtml() + dashTopBar('لوحة الماستر', 'المدربين والطلبات والمتدربين في نظرة واحدة', '', 'اعمل كود دعوة', A('railGo', 'master', 'master-invite')) +
     '<div class="kpiGrid">' +
-      dashKpi('◉', 'المدربين', counts.coaches, approved + ' مدرب معتمد وشغال', '', '') +
+      dashKpi('◉', 'المدربين', counts.coaches, approved + ' مدرب معتمد وشغال', '', '', A('railGo', 'followup', 'master-pipeline')) +
       dashKpi('!', 'طلبات مستنية', counts.pendingCoaches + counts.pendingDevices,
         counts.pendingCoaches + ' حساب و' + counts.pendingDevices + ' جهاز',
         counts.pendingCoaches + counts.pendingDevices ? 'محتاجة قرارك' : 'مفيش طلبات معلقة',
-        counts.pendingCoaches + counts.pendingDevices ? 'warn' : '') +
-      dashKpi('✓', 'مدربين معتمدين', approved, 'يقدروا يدخلوا من أجهزتهم المعتمدة', '', '') +
-      dashKpi('↗', 'متدربين كل المدربين', totalTrainees, 'مجموع trainee_count من قائمة المدربين', '', '') +
+        counts.pendingCoaches + counts.pendingDevices ? 'warn' : '', A('railGo', 'master', counts.pendingDevices && !counts.pendingCoaches ? 'master-devices' : 'master-pending')) +
+      dashKpi('✓', 'مدربين معتمدين', approved, 'يقدروا يدخلوا من أجهزتهم المعتمدة', '', '', A('railGo', 'master', 'master-coaches')) +
+      dashKpi('↗', 'متدربين كل المدربين', totalTrainees, 'مجموع trainee_count من قائمة المدربين', '', '', A('railGo', 'followup', 'fx-master')) +
     '</div>' +
     secHead(1, 'Pipeline المدربين', 'مراحل مشتقة من حالة الحساب وطلبات الأجهزة الحالية.', 'master-pipeline') +
     '<div class="pipeWrap"><div class="pipeGrid">' + defs.map(def => {
@@ -3564,7 +3565,7 @@ function dashMasterDashboardHtml(){
         '<p class="pipeHint">' + def[2] + '</p>' +
         (rows.length ? rows.map(c => {
           const subState = subInfo(currentSubscription('coach', c.id));
-          return '<button class="pipeCard" ' + A('railGo', 'followup', 'master-subscriptions') + '>' +
+          return '<button class="pipeCard" ' + A('fxOpenCoachGo', c.id) + '>' +
           '<b>' + redDotHtml(subState.urgent ? 1 : 0, subState.label, true) + esc(c.display_name) + '</b>' +
           '<span>' + esc(c.username || c.email || 'من غير اسم مستخدم ظاهر') + '</span>' +
           '<span>' + (Number(c.trainee_count) || 0) + ' متدرب • آخر دخول: ' + (c.last_login_at ? esc(fmtDateTime(c.last_login_at)) : 'لسه') + '</span>' +
@@ -3597,31 +3598,31 @@ function dashTraineeDashboardHtml(t){
       t.programSent ? A('railGo', 'trainee', 'tr-ex') : A('realRefresh')) +
     '<div class="kpiGrid">' +
       dashKpi('✓', 'إنجاز الأسبوع', weekDone + ' / ' + weekTarget,
-        weekPct + '٪ من أيام برنامجك الأسبوعية', weekPct >= 100 ? 'أسبوعك كامل ✓' : 'كمّل على نفس الإيقاع', weekPct >= 100 ? '' : 'warn') +
+        weekPct + '٪ من أيام برنامجك الأسبوعية', weekPct >= 100 ? 'أسبوعك كامل ✓' : 'كمّل على نفس الإيقاع', weekPct >= 100 ? '' : 'warn', A('railGo', 'trainee', 'tr-ex')) +
       dashKpi('↗', 'الالتزام آخر 28 يوم', t.adherence + '٪',
-        'من التمارين المسجلة والمكتملة في حسابك', '', t.adherence >= 80 ? '' : 'warn') +
+        'من التمارين المسجلة والمكتملة في حسابك', '', t.adherence >= 80 ? '' : 'warn', A('railGo', 'followup', 'tr-charts')) +
       dashKpi('◉', 'استمرارية الأيام', streak,
-        streak ? 'يوم تمرين مكتمل ورا بعض لحد النهارده أو امبارح' : 'لسه مفيش يوم تمرين مكتمل مسجل', '', streak ? '' : 'warn') +
+        streak ? 'يوم تمرين مكتمل ورا بعض لحد النهارده أو امبارح' : 'لسه مفيش يوم تمرين مكتمل مسجل', '', streak ? '' : 'warn', A('railGo', 'followup', 'tr-charts')) +
       dashKpi('•', 'آخر وزن مسجل', latestWeight === null ? '—' : latestWeight + ' كجم',
         weightDelta === null ? 'سجل وزنك في التغذية عشان يظهر الاتجاه' : 'التغير من أول قياس: ' + (weightDelta > 0 ? '+' : '') + weightDelta + ' كجم',
-        n && n.sent ? 'هدفك ' + Number(n.cal).toLocaleString('en') + ' سعرة' : 'لسه مفيش خطة تغذية منشورة', '') +
+        n && n.sent ? 'هدفك ' + Number(n.cal).toLocaleString('en') + ' سعرة' : 'لسه مفيش خطة تغذية منشورة', '', A('railGo', 'trainee', 'tr-food')) +
     '</div>' +
     traineeSubscriptionHtml(t) +
     secHead(2, 'شارتات تقدمك', 'من تسجيلاتك الحقيقية، ولو البيانات لسه قليلة هنقولك بدل ما نخترع أرقام.', 'tr-charts') +
     '<div class="chartGrid">' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>تمارينك آخر 7 أيام</h3>' +
+      '<section class="card chartCard" id="chart-card-5" ' + A('jump', 'chart-card-5') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>تمارينك آخر 7 أيام</h3>' +
       '<p class="small">الأيام اللي قفلتها من تمرين النهارده</p></div><span class="tag">logs</span></div>' +
       dashBarChart(daily, 'workouts', 'تمرين', 'لسه مفيش أيام تمرين مكتملة آخر 7 أيام — أول يوم تقفله هيظهر هنا.') +
       '<div class="chartLegend"><span><i></i>أيام مكتملة</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>حجم تدريبك الأسبوعي</h3>' +
+      '<section class="card chartCard" id="chart-card-6" ' + A('jump', 'chart-card-6') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>حجم تدريبك الأسبوعي</h3>' +
       '<p class="small">المجموعات اللي علمت عليها منجزة آخر 6 أسابيع</p></div><span class="tag">sets</span></div>' +
       dashBarChart(volume, 'sets', 'مجموعة', 'لسه مفيش مجموعات منجزة مسجلة عشان نحسب حجم تدريبك.') +
       '<div class="chartLegend"><span><i></i>مجموعات منجزة</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزنك</h3>' +
+      '<section class="card chartCard" id="chart-card-7" ' + A('jump', 'chart-card-7') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزنك</h3>' +
       '<p class="small">من قياسات الوزن اللي سجلتها في الـcheck-ins</p></div><span class="tag">check_ins</span></div>' +
       dashLineChart(weightPoints, 'كجم', 'محتاج قياسين وزن على الأقل عشان يظهر اتجاه وزنك الحقيقي.') +
       '<div class="chartLegend"><span><i></i>الوزن المسجل</span></div></section>' +
-      '<section class="card chartCard"><div class="chartHead"><div style="flex:1"><h3>سعراتك مقابل الهدف</h3>' +
+      '<section class="card chartCard" id="chart-card-8" ' + A('jump', 'chart-card-8') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>سعراتك مقابل الهدف</h3>' +
       '<p class="small">هدف الكوتش المنشور وآخر التزام تغذية سجلته</p></div><span class="tag">nutrition</span></div>' +
       dashCaloriesChart(t) + '</section>' +
     '</div></div>';
@@ -3651,7 +3652,7 @@ function fxRingHtml(pct, label, sub, segments){
       '" stroke-dashoffset="' + (-offset).toFixed(1) + '"/>';
     offset += len;
   });
-  return '<div class="fxRingWrap"><svg class="fxRing" viewBox="0 0 200 200" role="img" aria-label="' + esc(label) + '">' +
+  return '<div class="fxRingWrap" ' + A('fxRingGo') + ' role="button" tabindex="0" aria-label="افتح تفاصيل الشارت"><svg class="fxRing" viewBox="0 0 200 200" role="img" aria-label="' + esc(label) + '">' +
     '<circle class="track" cx="100" cy="100" r="' + r + '"/>' + arcs + '</svg>' +
     '<div class="fxRingCenter"><b>' + (pct === null ? '—' : pct + '٪') + '</b><span>' + esc(label) +
     (sub ? '<br>' + esc(sub) : '') + '</span></div></div>';
@@ -3735,11 +3736,11 @@ function fxClientDashboardHtml(t){
     '</div></div>' +
     '<div class="fxDetail"><h3>آخر 12 أسبوع</h3>' + fxWeeksHtml(s.weeks, 'تمرينة مكتملة') +
     '<div class="fxGrid">' +
-    '<div class="fxStat"><b>' + s.exDone28 + ' / ' + s.ex28 + '</b><span>تمرين مكتمل من المسجل آخر 28 يوم</span></div>' +
-    '<div class="fxStat"><b>' + esc(t.last || 'لسه') + '</b><span>آخر تمرين مسجل</span></div>' +
-    '<div class="fxStat"><b>' + (s.irregularity.irregular ? 'غير منتظم' : s.irregularity.watch ? 'محتاج متابعة' : 'منتظم') +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + s.exDone28 + ' / ' + s.ex28 + '</b><span>تمرين مكتمل من المسجل آخر 28 يوم</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + esc(t.last || 'لسه') + '</b><span>آخر تمرين مسجل</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + (s.irregularity.irregular ? 'غير منتظم' : s.irregularity.watch ? 'محتاج متابعة' : 'منتظم') +
       '</b><span>' + esc(s.irregularity.reasons[0] || s.stage.reason) + '</span></div>' +
-    '<div class="fxStat"><b>' + esc(REAL.subscriptionsReady ? s.sub.label : 'لسه محتاج تفعيل') + '</b><span>حالة الاشتراك</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + esc(REAL.subscriptionsReady ? s.sub.label : 'لسه محتاج تفعيل') + '</b><span>حالة الاشتراك</span></div>' +
     '</div>' +
     (s.latest ? '<p class="small" style="margin:11px 0 0"><b style="color:#fff">إحساسه:</b> ' + fxFeelingText(f) +
       (f && f.note ? ' • «' + esc(f.note) + '»' : '') + '</p>' : '') +
@@ -3770,8 +3771,17 @@ function fxCoachOverallHtml(){
       ['fatigue', 'متوسط التعب', avg('fatigue') === null ? '—' : avg('fatigue') + '/10', 'آخر تمرينة لكل عميل بعت إحساس', avg('fatigue') === null ? null : avg('fatigue') * 10, '#38bdf8'],
       ['sent', 'بعتوا إحساسهم', rows.length + ' / ' + trainees.length, 'عندهم تمرينة وإحساس مسجلين', fxClampPct(rows.length / total * 100), '#34d399']
     ];
-    detail = fxPeopleHtml(severe.length ? severe.map(x => x.t) : rows.map(x => x.t),
-      severe.length ? 'دول محتاجين قرارك قبل التمرينة الجاية' : 'آخر إحساس وصل من عملائك');
+    const byBranch = {
+      severe: severe.map(x => x.t),
+      rpe: rows.slice().sort((a, b) => (b.s.feedback.rpe || 0) - (a.s.feedback.rpe || 0)).map(x => x.t),
+      fatigue: rows.slice().sort((a, b) => (b.s.feedback.fatigue || 0) - (a.s.feedback.fatigue || 0)).map(x => x.t),
+      sent: rows.map(x => x.t)
+    };
+    detail = fxPeopleHtml(byBranch[REAL.fxBranch] || byBranch.severe,
+      REAL.fxBranch === 'rpe' ? 'مرتبين من أعلى مجهود — دوس العميل تشوف إحساسه'
+      : REAL.fxBranch === 'fatigue' ? 'مرتبين من أعلى تعب — دوس العميل تشوف إحساسه'
+      : REAL.fxBranch === 'sent' ? 'كل اللي بعتوا إحساسهم — دوس العميل تشوفه'
+      : 'دول محتاجين قرارك قبل التمرينة الجاية');
   } else if(tab === 'subs'){
     const infos = trainees.map(t => ({t, i: subInfo(currentSubscription('trainee', t.id))}));
     const active = infos.filter(x => x.i.state === 'active' || x.i.state === 'expiring');
@@ -3784,8 +3794,12 @@ function fxCoachOverallHtml(){
       ['stopped', 'منتهي / موقوف', stopped.length, 'مقفولين لحد ما تجدد يدويًا', fxClampPct(stopped.length / total * 100), '#fb7185'],
       ['none', 'من غير اشتراك', none.length, 'لسه ما اتعملهمش اشتراك', fxClampPct(none.length / total * 100), '#38bdf8']
     ];
-    detail = fxPeopleHtml((soon.length ? soon : stopped).map(x => x.t),
-      soon.length ? 'قربوا يخلصوا — كلمهم للتجديد' : 'مفيش اشتراك قرب يخلص دلوقتي');
+    const subGroups = {active, renewal: soon, stopped, none};
+    detail = fxPeopleHtml((subGroups[REAL.fxBranch] || soon).map(x => x.t),
+      REAL.fxBranch === 'active' ? 'اشتراكاتهم شغالة — دوس العميل تشوف اشتراكه'
+      : REAL.fxBranch === 'stopped' ? 'منتهي أو موقوف — دوس العميل تجدد له'
+      : REAL.fxBranch === 'none' ? 'لسه من غير اشتراك — دوس العميل تعمله اشتراك'
+      : 'قربوا يخلصوا — كلمهم للتجديد');
   } else if(tab === 'muscles'){
     const counts = {};
     ((REAL.dashboardData && REAL.dashboardData.logs) || []).forEach(l => {
@@ -3801,7 +3815,9 @@ function fxCoachOverallHtml(){
       'مجموعات منجزة آخر 28 يوم من كل عملائك', fxClampPct(x.sets / maxSets * 100),
       ['#a78bfa', '#34d399', '#38bdf8', '#fbbf24'][i]])
       : [['none', 'لسه مفيش بيانات', '—', 'أول مجموعات منجزة هتظهر هنا', null, '#a78bfa']];
-    detail = '<div class="fxDetail"><h3>أكتر تمارين اتعملت</h3><p class="sub">من مجموعات عملائك المنجزة آخر 28 يوم، مش أرقام جاهزة.</p></div>';
+    const pickedEx = top[Number(String(REAL.fxBranch).replace('ex', ''))] || top[0];
+    detail = '<div class="fxDetail" id="fx-detail"><h3>' + (pickedEx ? esc(pickedEx.name) + ' — ' + pickedEx.sets + ' مجموعة' : 'أكتر تمارين اتعملت') +
+      '</h3><p class="sub">من مجموعات عملائك المنجزة آخر 28 يوم، مش أرقام جاهزة. دوس أي تمرين فوق تشوف رقمه هنا بالظبط.</p></div>';
   } else {
     branches = [
       ['attention', 'يحتاجون انتباه', groups.attention.length, alerts.length + ' تنبيه متابعة مفتوح', fxClampPct(groups.attention.length / total * 100), '#fb7185'],
@@ -3884,15 +3900,22 @@ function fxCoachDashboardHtml(c){
       s.sessions28 === null ? 'لسه مفيش تمرينات مسجلة' : s.sessions28 + ' تمرينة مكتملة',
       [{pct: s.adherence28 || 0, color: s.adherence28 !== null && s.adherence28 < 50 ? '#fb7185' : '#a78bfa'}]) +
     '<div class="fxBranches">' + branches.map((b, i) =>
-      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
-    '<div class="fxDetail"><h3>تمرينات عملائه آخر أسابيع</h3>' +
+      fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxCoachBranch', b[0], c.id), i * 90)).join('') + '</div></div>' +
+    '<div class="fxDetail" id="fx-coach-detail-' + esc(c.id) + '"><h3>' +
+    (REAL.fxCoachBranch === 'active' ? 'نشاط عملائه' : REAL.fxCoachBranch === 'alerts' ? 'تنبيهات عنده' : REAL.fxCoachBranch === 'sub' ? 'اشتراكه وحالة حسابه' : 'عملاؤه وتمريناتهم') +
+    '</h3><p class="sub">' +
+    (REAL.fxCoachBranch === 'active' ? (s.active7 === null ? 'لسه مفيش بيانات نشاط.' : s.active7 + ' من ' + s.clients + ' عميل قفلوا تمرينة آخر 7 أيام.')
+    : REAL.fxCoachBranch === 'alerts' ? (s.irregular || 0) + ' عميل غير منتظم و' + (s.severe || 0) + ' ألم/تعب عالي آخر 28 يوم — كإحصائيات مجمعة بس.'
+    : REAL.fxCoachBranch === 'sub' ? 'الاشتراك: ' + esc(REAL.subscriptionsReady ? s.sub.label : 'لسه محتاج تفعيل') + ' • الحساب: ' + esc(c.coach_status || '—') + ' • طلبات أجهزة: ' + (c.pending_device_count || 0)
+    : s.clients + ' عميل مرتبطين بيه' + (s.withProgramme === null ? '' : '، منهم ' + s.withProgramme + ' عندهم برنامج منشور') + '.') +
+    '</p><h3>تمرينات عملائه آخر أسابيع</h3>' +
     (s.weekly.length ? fxWeeksHtml(s.weekly, 'تمرينة مكتملة') :
       '<div class="chartEmpty" style="min-height:92px">لسه مفيش تمرينات مكتملة عند عملائه عشان يظهر رسم حقيقي.</div>') +
     '<div class="fxGrid">' +
-    '<div class="fxStat"><b>' + (change === null ? '—' : (change > 0 ? '+' : '') + change) + '</b><span>تغير التمرينات عن الـ28 يوم اللي قبلهم</span></div>' +
-    '<div class="fxStat"><b>' + (s.lastActivity ? esc(fmtDateTime(s.lastActivity)) : 'لسه') + '</b><span>آخر نشاط / دخول</span></div>' +
-    '<div class="fxStat"><b>' + esc(c.coach_status === 'approved' ? 'معتمد وشغال' : c.coach_status === 'pending' ? 'مستني موافقتك' : c.coach_status || '—') + '</b><span>حالة الحساب</span></div>' +
-    '<div class="fxStat"><b>' + (c.pending_device_count || 0) + '</b><span>طلبات أجهزة مستنية قرارك</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + (change === null ? '—' : (change > 0 ? '+' : '') + change) + '</b><span>تغير التمرينات عن الـ28 يوم اللي قبلهم</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + (s.lastActivity ? esc(fmtDateTime(s.lastActivity)) : 'لسه') + '</b><span>آخر نشاط / دخول</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + esc(c.coach_status === 'approved' ? 'معتمد وشغال' : c.coach_status === 'pending' ? 'مستني موافقتك' : c.coach_status || '—') + '</b><span>حالة الحساب</span></div>' +
+    '<div class="fxStat" ' + A('fxStatFlash') + ' role="button" tabindex="0"><b>' + (c.pending_device_count || 0) + '</b><span>طلبات أجهزة مستنية قرارك</span></div>' +
     '</div>' + (!s.hasStats ? '<p class="small" style="margin:10px 0 0">الإحصائيات المجمعة لسه ما وصلتش من السيرفر — حدّث القائمة.</p>' : '') +
     '</div></section>';
 }
@@ -3932,8 +3955,15 @@ function fxMasterOverallHtml(){
        {pct: coaches.length ? fxClampPct(renewal.length / coaches.length * 100) || 0 : 0, color:'#fb7185'}]) +
     '<div class="fxBranches">' + branches.map((b, i) =>
       fxBranchHtml(b[0], b[1], b[2], b[3], b[4], b[5], A('fxBranch', b[0]), i * 90)).join('') + '</div></div>' +
-    (coaches.length ? '<div class="fxDetail"><h3>اختار مدرب تشوف شارته</h3><div class="fxPeople">' +
-      coaches.map(c => { const s = fxCoachStats(c);
+    (coaches.length ? '<div class="fxDetail" id="fx-detail"><h3>' +
+      (REAL.fxBranch === 'pending' ? 'المدربين اللي عندهم طلبات مستنية'
+      : REAL.fxBranch === 'renewal' ? 'المدربين اللي اشتراكهم قرب يخلص أو وقف'
+      : REAL.fxBranch === 'clients' ? 'كل المدربين مرتبين بعدد عملائهم'
+      : 'اختار مدرب تشوف شارته') + '</h3><div class="fxPeople">' +
+      (REAL.fxBranch === 'pending' ? coaches.filter(c => c.coach_status === 'pending' || (c.devices || []).some(d => d.status === 'pending'))
+      : REAL.fxBranch === 'renewal' ? renewal
+      : REAL.fxBranch === 'clients' ? coaches.slice().sort((a, b) => (Number(b.trainee_count) || 0) - (Number(a.trainee_count) || 0))
+      : approved.length ? approved : coaches).map(c => { const s = fxCoachStats(c);
         return '<button type="button" class="fxPerson" ' + A('fxOpenCoach', c.id) + '>' +
           '<span class="avatar">' + initials(c.display_name) + '</span>' +
           '<span style="flex:1;min-width:0"><b>' + esc(c.display_name) + '</b><small>' + s.clients +
@@ -5590,21 +5620,35 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realSubRenew: (el, type, id) => handleSubscriptionAction(type, id, 'renew'),
   realSubPauseToggle: (el, type, id) => handleSubscriptionAction(type, id, 'pauseToggle'),
   fxTab: (el, tab) => {
-    REAL.fxTabScroll = REAL.fxTabScroll || {};
-    REAL.fxTabScroll[REAL.fxTab] = window.scrollY || window.pageYOffset || 0;
-    REAL.fxTab = tab; REAL.fxBranch = 'attention'; render();
-    const y = REAL.fxTabScroll[tab];
-    if(typeof y === 'number') requestAnimationFrame(() => {
-      const de = document.documentElement, prev = de.style.scrollBehavior;
-      de.style.scrollBehavior = 'auto'; window.scrollTo(0, y); de.style.scrollBehavior = prev;
-    });
+    REAL.fxTab = tab;
+    REAL.fxBranch = tab === 'feeling' ? 'severe' : tab === 'subs' ? 'renewal' : tab === 'muscles' ? 'ex0' : 'attention';
+    render(); jumpTo('fx-overall');
   },
-  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); setTimeout(() => jumpTo('fx-detail'), 60); },
-  fxReplay: () => { REAL.fxNonce++; render(); },
+  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); jumpTo('fx-detail'); },
+  fxStatFlash: (el) => { flashEl(el); },
+  fxRingGo: (el) => {
+    const dash = el.closest('.fxDash');
+    const detail = dash ? dash.querySelector('.fxDetail') : null;
+    if(detail){ if(!detail.id) detail.id = 'fx-detail-live'; jumpTo(detail.id); }
+    else flashEl(dash);
+  },
+  fxCoachBranch: (el, branch, id) => { REAL.fxCoachBranch = branch; REAL.fxCoachId = id; render(); jumpTo('fx-coach-detail-' + id); },
+  fxReplay: (el) => {
+    const y = window.scrollY || window.pageYOffset || 0;
+    REAL.fxNonce++; render();
+    const de = document.documentElement, prev = de.style.scrollBehavior;
+    de.style.scrollBehavior = 'auto'; window.scrollTo(0, y); de.style.scrollBehavior = prev;
+    const stage = document.querySelector('.fxDash'); flashEl(stage);
+  },
   fxOpenCoach: (el, id) => {
-    REAL.fxCoachId = REAL.fxCoachId === id && S.screen === 'master' ? null : id;
+    const closing = REAL.fxCoachId === id && S.screen === 'master';
+    REAL.fxCoachId = closing ? null : id;
     render();
-    setTimeout(() => jumpTo('fx-coach-' + id), 60);
+    if(closing) jumpTo('coach-card-' + id); else jumpTo('fx-coach-' + id);
+  },
+  fxOpenCoachGo: (el, id) => {
+    REAL.fxCoachId = id; S.screen = 'followup'; S.railSection = null;
+    render(); jumpTo('fx-coach-' + id);
   },
   realDashSearch: (el) => {
     REAL.dashboardSearch = el.value;

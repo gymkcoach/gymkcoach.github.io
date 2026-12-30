@@ -41,6 +41,13 @@ button{cursor:pointer;min-height:40px;touch-action:manipulation}
 input,select,textarea{touch-action:manipulation}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .tCard{cursor:pointer}
+[data-act]{-webkit-tap-highlight-color:transparent}
+article[data-act],div[data-act],section[data-act]{cursor:pointer}
+.kpiCard[data-act],.statCard[data-act],.alertItem[data-act],.jStep[data-act],.fxStat[data-act],.chartCard[data-act]{cursor:pointer;transition:border-color .15s,transform .15s}
+.kpiCard[data-act]:active,.statCard[data-act]:active,.alertItem[data-act]:active,.jStep[data-act]:active{transform:scale(.985)}
+@keyframes jumpFlash{0%{box-shadow:0 0 0 3px rgba(34,211,238,.95),0 0 34px rgba(139,92,246,.85)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0),0 0 0 rgba(139,92,246,0)}}
+.jumpFlash{animation:jumpFlash 1.5s ease-out 1;border-color:rgba(34,211,238,.9)!important}
+@media(prefers-reduced-motion:reduce){.jumpFlash{animation:none;outline:3px solid rgba(34,211,238,.9);outline-offset:2px}}
 .wrap{max-width:1060px;margin:0 auto;padding:18px 14px 10px}
 .logoMark{width:44px;height:44px;flex:none;border-radius:15px;display:grid;place-items:center;font-weight:900;font-size:20px;color:#fff;
  background:linear-gradient(135deg,var(--vio),#4338ca);box-shadow:0 8px 24px rgba(139,92,246,.45),inset 0 1px 0 rgba(255,255,255,.35)}
@@ -1054,8 +1061,18 @@ function glyph(muscle,size){size=size||30;const paths={
 /* ===== التنقل ===== */
 function setMode(m){S.mode=m;S.railSection=null;
  S.screen=(m==='trainee')?'trainee':'dash';render();window.scrollTo({top:0,behavior:'instant'})}
-function go(screen){S.screen=screen;S.railSection=null;render();window.scrollTo({top:0,behavior:'instant'})}
-function jumpTo(id){const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+function flashEl(el){if(!el)return;el.classList.remove('jumpFlash');void el.offsetWidth;el.classList.add('jumpFlash');setTimeout(()=>el.classList.remove('jumpFlash'),1600)}
+function jumpTo(id){const el=document.getElementById(id);if(!el)return false;
+ const box=el.closest('.sidePanel,.sheet');
+ if(box){box.scrollTop=Math.max(0,el.offsetTop-box.offsetTop-10)}
+ else{const y=el.getBoundingClientRect().top+(window.scrollY||window.pageYOffset||0)-10;
+  const de=document.documentElement,prev=de.style.scrollBehavior;de.style.scrollBehavior='auto';
+  window.scrollTo(0,Math.max(0,y));de.style.scrollBehavior=prev}
+ flashEl(el);return true}
+function goTopFlash(){window.scrollTo({top:0,behavior:'instant'});
+ const first=document.querySelector('#app .card,#app section,#app h1');flashEl(first)}
+function go(screen,anchor){S.screen=screen;S.railSection=null;render();
+ if(anchor&&jumpTo(anchor))return;goTopFlash()}
 function secHead(n,title,desc,id){return '<div class="secHead"'+(id?' id="'+id+'"':'')+'><span class="secNo">'+n+'</span><div><h2>'+title+'</h2>'+(desc?'<p class="sub">'+desc+'</p>':'')+'</div></div>'}
 function jumpBar(items){return '<nav class="jumpBar" aria-label="وصول سريع لأقسام الشاشة">'+items.map(i=>'<button '+A('jump',i[0])+'>'+i[1]+'</button>').join('')+'</nav>'}
 /* ===== سايدبار الأيقونات: ريل يمين + شريط اختيارات جنبه، زي GYMK ===== */
@@ -1224,10 +1241,8 @@ function railToggle(){S.railOpen=!S.railOpen;
   const l=t.querySelector('.railLbl');if(l)l.textContent=S.railOpen?'تصغير':'الأقسام'}}
 function railSectionToggle(key){S.railSection=(S.railSection===key?null:key);
  if(S.railSection&&window.innerWidth<900)S.railOpen=false;renderRail()}
-function railGo(screen,anchor){S.railSection=null;S.screen=screen;render();
- if(anchor)setTimeout(()=>jumpTo(anchor),70);else window.scrollTo({top:0,behavior:'instant'})}
-function railLib(m){S.railSection=null;S.libMuscle=m;S.libSub='الكل';S.libLimit=36;S.screen='lib';render();
- setTimeout(()=>jumpTo(m==='الكل'?'lib-sections':'lib-filters'),70)}
+function railGo(screen,anchor){go(screen,anchor||null)}
+function railLib(m){S.libMuscle=m;S.libSub='الكل';S.libLimit=36;go('lib',m==='الكل'?'lib-sections':'lib-filters')}
 const PILOT_NOTE='الحسابات والبرامج والتسجيلات محاكاة على الجهاز ده بس، ومش بتتزامن بين موبايل المدرب وموبايل المتدرب لسه. أزرار الواتساب وفيديوهات الشرح حقيقية وبتشتغل من الأرقام اللي بتتكتب في الحسابات.';
 function pilotBanner(){return '<div class="noteBox" style="margin-bottom:12px"><b>تجربة على نفس الجهاز</b> — '+PILOT_NOTE+'</div>'}
 function render(){renderRail();const app=$('#app');
@@ -1258,7 +1273,7 @@ function vDash(){
  journeyHtml()+
  secHead(1,'أرقام سريعة','نظرة واحدة على شغلك النهارده.','dash-stats')+
  '<div class="grid stats" style="margin-bottom:12px">'+
-  stat(trainees.length,'متدرب نشط')+stat(active,'برامج شغالة')+stat(S.checkins+' / '+trainees.length,'تشيك-إن النهارده')+stat(avg+'٪','متوسط الالتزام')+
+  stat(trainees.length,'متدرب نشط',A('railGo','dash','dash-trainees'))+stat(active,'برامج شغالة',A('railGo','followup','dash-pipeline'))+stat(S.checkins+' / '+trainees.length,'تشيك-إن النهارده',A('railGo','followup','dash-alerts'))+stat(avg+'٪','متوسط الالتزام',A('railGo','followup','dash-charts'))+
  '</div>'+
  secHead(2,'متدربينك','دوس على أي متدرب للمتابعة والتعديل وتفاصيل تقدمه.','dash-trainees')+
  '<div class="grid two">'+trainees.map(tCard).join('')+'</div>'+
@@ -1275,7 +1290,7 @@ function vDash(){
  '<section class="card"><h2>بياناتك محفوظة ومتزامنة</h2>'+
  '<p class="sub">حسابات المتدربين والبرامج المنشورة وتسجيلات التمرين بتتحفظ في قاعدة البيانات وبتظهر عند المتدرب على موبايله بعد موافقتك على جهازه. المساعد الذكي هنا بيقترح بحسابات وقواعد ثابتة وانت اللي تعتمد وتعدّل قبل أي إرسال — مفيش حاجة بتتبعت من نفسها.</p></section>';
 }
-function stat(n,l){return '<div class="card" style="padding:14px"><div class="statNum" dir="ltr" style="text-align:right">'+n+'</div><div class="statLbl">'+l+'</div></div>'}
+function stat(n,l,act){return '<div class="card statCard" style="padding:14px" '+(act||'')+' role="button" tabindex="0"><div class="statNum" dir="ltr" style="text-align:right">'+n+'</div><div class="statLbl">'+l+'</div></div>'}
 function tCard(t){
  return '<article class="card tCard"'+A('openTDetail',t.id)+'><div class="row"><div class="avatar">'+initials(t.name)+'</div>'+
  '<div style="flex:1;min-width:140px"><h3 style="margin:0">'+t.name+'</h3><span class="small">'+t.goal+' • '+t.level+' • '+t.days+' أيام/أسبوع</span></div>'+
@@ -1350,7 +1365,7 @@ function journeyHtml(){
  '<button class="btn '+(now?'gold':'pri')+' sm" '+A('journeyNext')+'>'+journeyNextLabel()+' ←</button></div>'+
  '<div class="journey">'+JOURNEY_STEPS.map((s,i)=>{
   const st=S.journey[s[0]]?'done':(s[0]===now?'now':'');
-  return '<div class="jStep '+st+'"><span class="jNo">'+(S.journey[s[0]]?'✓':i+1)+'</span>'+
+  return '<div class="jStep '+st+'" '+A('journeyStep',s[0])+' role="button" tabindex="0"><span class="jNo">'+(S.journey[s[0]]?'✓':i+1)+'</span>'+
   '<span><b>'+s[1]+'</b>'+s[2]+'</span></div>'}).join('')+'</div></section>';
 }
 function journeyNext(){
@@ -1358,7 +1373,7 @@ function journeyNext(){
  if(!now){if(role==='coach')go('assign');else switchAccount('choose');return}
  if(now==='coach'){switchAccount('coachRegister');return}
  if(now==='invite'){
-  if(role==='coach'){go('dash');setTimeout(()=>jumpTo('dash-invite'),70)}
+  if(role==='coach'){go('dash','dash-invite')}
   else if(S.lastCoach)enterCoach(S.lastCoach);
   else switchAccount('coachRegister');
   return}
@@ -1378,10 +1393,10 @@ function journeyNext(){
   go('assign');
   return}
  if(now==='logged'){
-  if(role==='trainee'){go('trainee');setTimeout(()=>jumpTo('tr-ex'),70)}
+  if(role==='trainee'){go('trainee','tr-ex')}
   else{
    const t=trainees.find(x=>x.id===S.trialTraineeId)||trainees[0];
-   enterTrainee(t);setTimeout(()=>jumpTo('tr-ex'),90);
+   enterTrainee(t);jumpTo('tr-ex');
   }
   return}
  /* reviewed */
@@ -1390,7 +1405,7 @@ function journeyNext(){
   openTDetail(t.id);
  }else if(S.lastCoach){enterCoach(S.lastCoach);
   const t=trainees.find(x=>x.id===S.trialTraineeId)||trainees[0];
-  setTimeout(()=>openTDetail(t.id),60);
+  openTDetail(t.id);
  }else switchAccount('coachLogin');
 }
 function enterCoach(profile){
@@ -1544,7 +1559,7 @@ function createInvite(){
  S.pendingInvite={code:code,name:name,phone:phone,status:'مستنية التفعيل',traineeId:null,coachName:S.coachProfile.name};
  S.inviteCode=code;S.journey.invite=true;S.authCode=code;
  render();
- setTimeout(()=>jumpTo(S.screen==='assign'?'as-new':'dash-invite'),70);
+ jumpTo(S.screen==='assign'?'as-new':'dash-invite');
  toast('اتعملت دعوة خاصة بـ '+name+(waNum(phone)?' — دوس «ابعت الدعوة واتساب» توصله على رقمه':' — حط رقمه عشان تبعتها واتساب')+'، أو جرّب تفعيلها بنفسك كمتدرب');
 }
 function inviteText(){
@@ -1773,7 +1788,7 @@ function newProgram(){const bc=builderClient();
  S.builder=mkProg(bc?'برنامج '+bc.name.split(' ')[0]+' — من اختيار المدرب':'برنامج جديد — من اختيار المدرب','بناء عضل',6,[{name:'يوم من اختياري 1',items:[]},{name:'يوم من اختياري 2',items:[]},{name:'يوم من اختياري 3',items:[]}]);S.bDay=0;render();toast('برنامج فاضي جاهز — سمّي الأيام وضيف التمارين اللي تعجبك')}
 function addMyDay(){const p=S.builder;p.days.push({name:'يوم من اختياري '+(p.days.length+1),items:[]});
  S.bDay=p.days.length-1;render();toast('اتضاف يوم فاضي من عندك — سمّيه وضيف فيه تمارينك انت');
- const el=document.getElementById('b-items');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}
+ jumpTo('b-items')}
 function setDaysCount(n){const p=S.builder;while(p.days.length<n)p.days.push({name:'يوم '+(p.days.length+1),items:[]});
  if(p.days.length>n)p.days.length=n;if(S.bDay>=n)S.bDay=n-1;render()}
 function duplicateDay(){const p=S.builder;p.days.splice(S.bDay+1,0,clone(p.days[S.bDay]));
@@ -2076,7 +2091,7 @@ function confirmAssign(){
   toast('لسه ما عملتش جدول — ضيف تمارينك بنفسك الأول، ومفيش حاجة هتتبعت من نفسها');return}
  const emptyDay=S.builder.days.find(d=>!d.items.length);
  if(emptyDay){S.bDay=S.builder.days.indexOf(emptyDay);closeSheet();go('builder');
-  setTimeout(()=>jumpTo('b-items'),70);
+  jumpTo('b-items');
   toast('يوم «'+emptyDay.name+'» فاضي من غير تمارين — ضيف تمارينه أو احذف اليوم قبل الإرسال');return}
  const names=[],firstId=S.assignSel[0];
  S.assignSel.forEach(id=>{const t=trainees.find(x=>x.id===id);
@@ -2265,7 +2280,8 @@ function completeDay(tid){
 /* ===== متابعة المتدرب عند المدرب ===== */
 function openTDetail(id){S.detailTrainee=id;
  if(S.journey.logged&&(id===S.trialTraineeId||!S.trialTraineeId))S.journey.reviewed=true;
- go('tdetail')}
+ S.screen='tdetail';S.railSection=null;render();
+ if(!jumpTo('fx-client'))goTopFlash()}
 function vTDetail(){
  const t=trainees.find(x=>x.id===S.detailTrainee)||trainees[0];
  const maxV=Math.max.apply(null,t.vol);
@@ -2795,7 +2811,7 @@ function assessAsk(q){
  else if(/رخيص|بروتين|ميزانية/.test(q))S.aiChat='<b>أكل عالي البروتين ورخيص:</b> بيض، فول، عدس، جبنة قريش، فراخ كاملة، كبدة فراخ لو بيحبها، وزبادي بلدي. هدفه الحالي '+c.protein+'جم بروتين على '+c.cal+' سعرة يتحقق من غير مكملات.';
  else if(/خس|دهون|عضل/.test(q))S.aiChat='<b>خطة '+esc(name)+' لهدف «'+a.goal+'»:</b> سعرات البداية '+c.cal+' بدل احتياجه '+c.tdee+'، بروتين '+c.protein+'جم، تمرين مقاومة '+S.assess.trainDays+' أيام، خطوات '+c.stepTarget.toLocaleString('en')+'، ونوم 7+ ساعات. المعدل الواقعي: '+c.expected+'.';
  else S.aiChat='بناءً على تقييم '+esc(name)+' ('+a.goal+'، '+a.w+'كجم، BMI '+a.bmi.toFixed(1)+'): سعرات البداية '+c.cal+'، بروتين '+c.protein+'جم، كارب '+c.carbs+'جم، دهون '+c.fat+'جم، وخطوات '+c.stepTarget.toLocaleString('en')+'. جرّب تسألني عن خسارة الدهون، أكل رخيص عالي البروتين، أو بدائل لتمرين بيوجعه.';
- render();setTimeout(()=>jumpTo('ai-ask'),40);
+ render();jumpTo('ai-ask');
 }
 function assessCheckIn(){
  const a=assessCalc();if(!a){toast('دخّل وزن وطول وعمر منطقيين الأول');return}
@@ -2809,7 +2825,7 @@ function assessCheckIn(){
  else if(a.goal==='بناء عضل'&&k.trend>0.5)rec='<b>قلّل 100–150 سعرة.</b> الزيادة أسرع من بناء العضل الواقعي، والفائض الزيادة هيروح دهون.';
  else rec='<b>كمّل زي ما انت.</b> الاتجاه ('+k.trend+' كجم/أسبوع) والالتزام ('+k.adh+'٪) في النطاق الصح لهدف «'+a.goal+'».';
  S.aiCheck=rec+'<br><span class="small">ده اقتراح للمدرب يراجعه ويعتمده، مش تعديل تلقائي على خطة العميل.</span>';
- render();setTimeout(()=>jumpTo('ai-check'),40);
+ render();jumpTo('ai-check');
 }
 function assessExperienceHtml(inAssistant){
  const p=S.assess;
@@ -2935,6 +2951,12 @@ const ACTIONS={
  copyInviteText:()=>copyInviteText(),
  tryInviteAsTrainee:()=>tryInviteAsTrainee(),
  journeyNext:()=>journeyNext(),
+ journeyStep:(el,k)=>{const map={coach:()=>switchAccount('coachRegister'),
+  invite:()=>go('dash','dash-invite'),joined:()=>tryInviteAsTrainee(),
+  built:()=>{const tid=S.trialTraineeId||(trainees[0]&&trainees[0].id);if(tid)buildFor(tid);else go('builder','b-start')},
+  sent:()=>go('assign','as-who'),logged:()=>go('trainee','tr-ex'),
+  reviewed:()=>{const t=trainees.find(x=>x.id===S.trialTraineeId)||trainees[0];if(t)openTDetail(t.id)}};
+  (map[k]||journeyNext)()},
  railHome:()=>{S.railSection=null;go(S.mode==='coach'?'dash':'trainee')},
  openLibSection:(el,m)=>{S.libMuscle=m;S.libSub='الكل';S.libLimit=36;render();jumpTo('lib-filters')},
  copyInvite:()=>copyInvite(),
@@ -2987,7 +3009,7 @@ const ACTIONS={
  briefToAssign:()=>{closeSheet();
   if(progTotal(S.builder)===0){go('builder');toast('لسه ما عملتش جدول — ضيف تمارينك بنفسك الأول')}
   else go('assign')},
- briefToBuilder:()=>{closeSheet();go('builder');setTimeout(()=>jumpTo('b-items'),70)},
+ briefToBuilder:()=>{closeSheet();go('builder','b-items')},
  builderToAssign:()=>{const bc=builderClient();
   if(bc){S.assignSel=[bc.id];S.briefClient=bc.id}go('assign')},
  buildFor:(el,id)=>buildFor(id),
@@ -3068,6 +3090,7 @@ function dispatch(ev){
  const t=ev.target;
  const el=(t&&t.closest)?t.closest('[data-act]'):null;
  if(!el||el.dataset.ev!==ev.type||el.disabled)return;
+ if(ev.type==='click'&&t!==el&&t.closest&&t.closest('input,select,textarea,label,a'))return;
  const fn=ACTIONS[el.dataset.act];
  if(!fn){showActionError(el,new Error('الحركة غير معرفة في التطبيق'));return}
  let args=[];
@@ -3179,7 +3202,7 @@ render();
   function reloadForUpdate(){
     try {
       var url = new URL(window.location.href);
-      url.searchParams.set('v','20261230-clean-ui1');
+      url.searchParams.set('v','20261230-exact-nav1');
       window.location.replace(url.toString());
     } catch(e){ window.location.reload(); }
   }
@@ -3216,7 +3239,7 @@ render();
     navigator.serviceWorker.addEventListener('message', function(event){
       if(event.data && event.data.type === 'GYMK_SW_UPDATED') reloadOnceForNewWorker();
     });
-    navigator.serviceWorker.register('sw.js?v=20261230-clean-ui1', { scope: './', updateViaCache: 'none' }).then(function(registration){
+    navigator.serviceWorker.register('sw.js?v=20261230-exact-nav1', { scope: './', updateViaCache: 'none' }).then(function(registration){
       swRegistration = registration;
       function activateWaiting(){
         if(registration.waiting){
@@ -3245,8 +3268,8 @@ render();
   }
 })();
 </script>
-<script src="config.js?v=20261230-clean-ui1"></script>
+<script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20261230-clean-ui1"></script>
+<script src="real.js?v=20261230-exact-nav1"></script>
 </body>
 </html>
