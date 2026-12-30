@@ -603,6 +603,28 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 @keyframes fxGrow{from{width:0}}
 @keyframes fxGrowY{from{transform:scaleY(0)}}
 @media(prefers-reduced-motion:reduce){.fxBranch,.fxDetail,.fxBar i,.fxWeeks i{animation:none}.fxBranch::after{animation:none}}
+
+/* mobile dashboard fix 2026-12-30 */
+@media(max-width:700px){
+ .fxDash{padding:12px;border-radius:22px}
+ .fxStage{gap:8px;margin-top:6px}
+ .fxRing{width:min(168px,52vw)}
+ .fxRingCenter b{font-size:34px}.fxRingCenter span{font-size:11px;max-width:120px}
+ .fxBranches{grid-template-columns:1fr 1fr;gap:8px}
+ .fxBranch{min-height:96px;padding:10px 12px 10px 12px}
+ .fxBranch::before{inset-inline-start:auto;inset-inline-end:0;top:10px;bottom:10px}
+ .fxBranch::after{display:none}
+ .fxBranch b{font-size:13px;line-height:1.45}
+ .fxBranch .fxVal{font-size:26px}
+ .fxBranch small{font-size:10.5px;line-height:1.5}
+ .fxBar{display:block;height:6px;margin-top:7px}
+ .fxPerson{min-height:64px}
+ .okBox .row{flex-direction:column;align-items:stretch;gap:8px}
+ .okBox .row>span{flex:none!important;width:100%;line-height:1.7;overflow-wrap:anywhere}
+ .okBox .row .btn{width:100%;min-height:44px}
+}
+.fxBranch{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fxPerson{cursor:pointer;touch-action:manipulation}
 /* red alert dots + subscriptions */
 .redDot{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;
  background:linear-gradient(135deg,#fb7185,#e11d48);color:#fff;font-size:11px;font-weight:900;line-height:1;

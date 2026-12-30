@@ -3831,8 +3831,8 @@ function fxCoachOverallHtml(){
 }
 function fxPeopleHtml(list, hint){
   if(!list || !list.length)
-    return '<div class="fxDetail"><h3>مفيش حد هنا دلوقتي</h3><p class="sub">' + esc(hint) + '</p></div>';
-  return '<div class="fxDetail"><h3>' + esc(hint) + '</h3><div class="fxPeople">' + list.slice(0, 12).map(t => {
+    return '<div class="fxDetail" id="fx-detail"><h3>مفيش حد هنا دلوقتي</h3><p class="sub">' + esc(hint) + '</p></div>';
+  return '<div class="fxDetail" id="fx-detail"><h3>' + esc(hint) + '</h3><div class="fxPeople">' + list.slice(0, 12).map(t => {
     const s = fxClientStats(t);
     return '<button type="button" class="fxPerson" ' + A('openTDetail', t.id) + '>' +
       '<span class="avatar">' + initials(t.name) + '</span>' +
@@ -5590,7 +5590,7 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   realSubRenew: (el, type, id) => handleSubscriptionAction(type, id, 'renew'),
   realSubPauseToggle: (el, type, id) => handleSubscriptionAction(type, id, 'pauseToggle'),
   fxTab: (el, tab) => { REAL.fxTab = tab; REAL.fxBranch = 'attention'; render(); },
-  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); },
+  fxBranch: (el, branch) => { REAL.fxBranch = branch; render(); setTimeout(() => jumpTo('fx-detail'), 60); },
   fxReplay: () => { REAL.fxNonce++; render(); },
   fxOpenCoach: (el, id) => {
     REAL.fxCoachId = REAL.fxCoachId === id && S.screen === 'master' ? null : id;
