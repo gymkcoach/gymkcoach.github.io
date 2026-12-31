@@ -4700,7 +4700,13 @@ vTDetail = function(){
 
 /* ---------- custom coach exercises (private) ---------- */
 const CUSTOM_BUCKET = 'exercise-videos';
-const CUSTOM_VIDEO_MAX = 50 * 1024 * 1024; // Effective cap: Supabase project global file-size limit is currently 50MB.
+// Supabase FREE plan hard cap per stored file is 50MB and can't be raised
+// without a paid plan. So the coach may pick ANY size from the phone; anything
+// above the safe target is re-encoded in the browser (free, no server) until it
+// fits, and only the compressed copy is uploaded.
+const CUSTOM_VIDEO_MAX = 50 * 1024 * 1024;           // stored-file cap (Supabase Free)
+const CUSTOM_VIDEO_TARGET = 46 * 1024 * 1024;        // aim below the cap with headroom
+const CUSTOM_VIDEO_PICK_MAX = 4 * 1024 * 1024 * 1024; // what the coach may pick (4GB)
 const CUSTOM_THUMB_MAX = 5 * 1024 * 1024;
 function customErrText(err){
   return [err && err.code, err && err.status, err && err.message, err && err.details, err && err.hint, err && err.error]
@@ -4738,8 +4744,10 @@ function customErrAr(err, stage){
     msg = 'ملف المدرب مش مربوط بصف في جدول profiles، فحفظ التمرين اترفض — سجل خروج وادخل تاني وكمل ملف المدرب الأول.';
   else if(/23514|check constraint/i.test(m))
     msg = 'في قيمة في بيانات التمرين بره الحدود المسموحة (زي مستوى غير معروف أو حجم فيديو فوق 50 ميجا) — راجع الحقول وحاول تاني.';
+  else if(err && err.gymkCompress)
+    msg = err.message;
   else if(/payload too large|file size|exceeded|413/i.test(m))
-    msg = 'الفيديو أكبر من الحد المسموح (50 ميجا) — قصّه أو اضغطه لأقل من 50 ميجا وارفعه تاني.';
+    msg = 'الفيديو بعد الضغط لسه أكبر من حد التخزين المجاني (50 ميجا) — الفيديو طويل جدًا، قصّه لجزء أقصر وجرّب تاني.';
   else if(/mime|invalid.*type|415/i.test(m))
     msg = 'نوع الملف مش مدعوم في مخزن الفيديوهات — ارفع فيديو MP4 أو MOV أو WebM، والصورة المصغرة JPG أو PNG أو WebP.';
   else if(/already exists|duplicate|409/i.test(m))
@@ -4835,7 +4843,7 @@ function openCustomExerciseForm(editId, returnTo){
     '</div>' +
     customField('ceSafety','ملحوظة أمان','<textarea class="inp" id="ceSafety" rows="2" dir="rtl" placeholder="وقف لو في وجع مفصل…">' + esc(e ? e.safety : '') + '</textarea>') +
     '<section class="card" style="padding:14px"><h3 style="margin-top:0">فيديو الشرح بتاعك</h3>' +
-    '<p class="sub">ارفع فيديو جاهز من موبايلك أو صوّر نفسك دلوقتي وارفعه مع التمرين. الحد الأقصى 50 ميجا؛ لو أكبر قصّه أو اضغطه لأقل من 50 ميجا الأول.</p>' +
+    '<p class="sub">ارفع فيديو جاهز من موبايلك أو صوّر نفسك دلوقتي وارفعه مع التمرين. مفيش حد للحجم: لو الفيديو كبير التطبيق بيضغطه تلقائي جوه الموبايل قبل الرفع (الضغط بياخد تقريبًا قد مدة الفيديو، سيب الشاشة مفتوحة).</p>' +
     '<div class="filePick">' +
     '<label class="btn pri" for="ceVideoFile">ارفع فيديو من الموبايل</label>' +
     '<label class="btn gold" for="ceVideoRecord">صوّر نفسك دلوقتي</label>' +
@@ -4863,7 +4871,7 @@ function customMediaPreview(){
   const parts = [];
   if(d.videoFile) parts.push('<video class="customVideo" controls playsinline preload="metadata" src="' + d.videoUrl + '"></video>' +
     '<p class="small" style="margin-top:8px">الفيديو المختار: ' + esc(d.videoFile.name) + ' • ' + fmtBytes(d.videoFile.size) +
-    '<span id="ceVideoDuration"></span></p><button class="btn sm danger" ' + A('customRemoveMedia','video') + '>شيل الفيديو المختار</button>');
+    '<span id="ceVideoDuration"></span>' + (d.videoFile.size > CUSTOM_VIDEO_TARGET ? ' • هيتضغط تلقائي قبل الرفع' : '') + '</p><button class="btn sm danger" ' + A('customRemoveMedia','video') + '>شيل الفيديو المختار</button>');
   else if(d.removeVideo) parts.push('<div class="noteBox">الفيديو الحالي هيتشال لما تحفظ.</div>');
   if(d.thumbFile) parts.push('<img src="' + d.thumbUrl + '" alt="الصورة المصغرة المختارة" style="width:100%;max-height:220px;object-fit:contain;border-radius:16px;margin-top:10px">' +
     '<p class="small">الصورة: ' + esc(d.thumbFile.name) + ' • ' + fmtBytes(d.thumbFile.size) + '</p>' +
@@ -4882,9 +4890,11 @@ function customFileChosen(kind, input){
     if(!/^video\//.test(file.type || '') && !/\.(mp4|mov|webm|m4v)$/i.test(file.name)){
       toast('اختار ملف فيديو MP4 أو MOV أو WebM'); input.value = ''; return;
     }
-    if(file.size > CUSTOM_VIDEO_MAX){
-      toast('الفيديو أكبر من 50 ميجا — قصّه أو اضغطه لأقل من 50 ميجا وارفعه تاني'); input.value = ''; return;
+    if(file.size > CUSTOM_VIDEO_PICK_MAX){
+      toast('الفيديو كبير جدًا (أكبر من 4 جيجا) — اختار فيديو أقصر'); input.value = ''; return;
     }
+    if(file.size > CUSTOM_VIDEO_TARGET)
+      toast('الفيديو ' + fmtBytes(file.size) + ' — هيتضغط تلقائي جوه الموبايل قبل الرفع ✓');
     if(d.videoUrl) URL.revokeObjectURL(d.videoUrl);
     d.videoFile = file; d.videoUrl = URL.createObjectURL(file); d.removeVideo = false;
   }else{
@@ -4898,6 +4908,110 @@ function customFileChosen(kind, input){
 function fileExt(file, fallback){
   const m = String(file.name || '').toLowerCase().match(/\.([a-z0-9]{2,5})$/);
   return m ? m[1] : fallback;
+}
+/* Free in-browser re-encode: plays the video into a canvas (max 720p) and
+   records it with MediaRecorder at a bitrate computed from the duration so
+   the result lands under CUSTOM_VIDEO_TARGET. Takes about the clip's length. */
+function compressErr(text){ const e = new Error(text); e.gymkCompress = true; return e; }
+function pickRecorderMime(){
+  if(typeof MediaRecorder === 'undefined') return null;
+  const list = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1','video/mp4',
+    'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  for(const t of list){ try{ if(MediaRecorder.isTypeSupported(t)) return t; }catch(e){} }
+  return '';
+}
+async function compressVideoToFit(file, onProgress){
+  const mime = pickRecorderMime();
+  const canvasOk = !!document.createElement('canvas').captureStream;
+  if(mime === null || !canvasOk)
+    throw compressErr('المتصفح ده مش بيدعم ضغط الفيديو — افتح التطبيق من Chrome أو Safari محدث، أو قصّ الفيديو لأقل من 50 ميجا.');
+  const url = URL.createObjectURL(file);
+  const video = document.createElement('video');
+  video.src = url; video.playsInline = true; video.preload = 'auto';
+  video.setAttribute('playsinline', ''); video.crossOrigin = 'anonymous';
+  let audioCtx = null, raf = 0;
+  try{
+    await new Promise((res, rej) => {
+      video.onloadedmetadata = res;
+      video.onerror = () => rej(compressErr('مش قادرين نقرا الفيديو ده للضغط — جرّب فيديو MP4 أو صوّره تاني.'));
+    });
+    let duration = video.duration;
+    if(!isFinite(duration) || duration <= 0){
+      // Some phone recordings report Infinity until seeked to the end.
+      video.currentTime = 1e7;
+      await new Promise(r => { video.onseeked = r; setTimeout(r, 3000); });
+      duration = video.duration; video.currentTime = 0;
+      await new Promise(r => { video.onseeked = r; setTimeout(r, 1500); });
+    }
+    if(!isFinite(duration) || duration <= 0) duration = 600;
+    const audioBps = 64000;
+    let videoBps = Math.floor((CUSTOM_VIDEO_TARGET * 8 * 0.92) / duration) - audioBps;
+    videoBps = Math.min(videoBps, 2500000);
+    if(videoBps < 200000)
+      throw compressErr('الفيديو طويل جدًا (' + Math.round(duration / 60) + ' دقيقة) يتحفظ في التخزين المجاني بجودة مقبولة — قصّه لحد حوالي 25 دقيقة أو أقل.');
+    // Smaller frame for low bitrates keeps the picture clean.
+    const maxH = videoBps >= 1500000 ? 720 : videoBps >= 700000 ? 540 : 360;
+    const vw = video.videoWidth || 1280, vh = video.videoHeight || 720;
+    const scale = Math.min(1, maxH / Math.min(vw, vh));
+    const w = Math.max(2, Math.round(vw * scale / 2) * 2), h = Math.max(2, Math.round(vh * scale / 2) * 2);
+    const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const stream = canvas.captureStream(30);
+    let withAudio = false;
+    try{
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(AC){
+        audioCtx = new AC();
+        const src = audioCtx.createMediaElementSource(video);
+        const dest = audioCtx.createMediaStreamDestination();
+        src.connect(dest); // not connected to speakers: silent while compressing
+        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+        if(audioCtx.state === 'suspended') await audioCtx.resume();
+        withAudio = true;
+      }
+    }catch(e){ withAudio = false; }
+    const opts = {videoBitsPerSecond: videoBps};
+    if(withAudio) opts.audioBitsPerSecond = audioBps;
+    if(mime) opts.mimeType = mime;
+    const rec = new MediaRecorder(stream, opts);
+    const chunks = [];
+    rec.ondataavailable = ev => { if(ev.data && ev.data.size) chunks.push(ev.data); };
+    const stopped = new Promise(r => { rec.onstop = r; });
+    const draw = () => {
+      if(video.readyState >= 2) ctx.drawImage(video, 0, 0, w, h);
+      if(onProgress) onProgress(Math.min(99, Math.round(100 * video.currentTime / duration)));
+      if(!video.ended && !video.paused) raf = requestAnimationFrame(draw);
+    };
+    try{ await video.play(); }
+    catch(e){
+      // Autoplay with sound refused: continue silently rather than fail.
+      video.muted = true;
+      try{ await video.play(); }catch(e2){ throw compressErr('المتصفح منع تشغيل الفيديو للضغط — دوس حفظ تاني.'); }
+    }
+    video.pause(); video.currentTime = 0;
+    rec.start(1000);
+    await video.play();
+    raf = requestAnimationFrame(draw);
+    await new Promise(r => { video.onended = r; });
+    cancelAnimationFrame(raf);
+    if(rec.state !== 'inactive') rec.stop();
+    await stopped;
+    stream.getTracks().forEach(t => t.stop());
+    const type = (rec.mimeType || mime || 'video/webm').split(';')[0];
+    const blob = new Blob(chunks, {type});
+    if(!blob.size) throw compressErr('الضغط ما طلعش فيديو — جرّب تاني أو قصّ الفيديو.');
+    if(blob.size > CUSTOM_VIDEO_MAX)
+      throw compressErr('الفيديو بعد الضغط ' + fmtBytes(blob.size) + ' ولسه أكبر من 50 ميجا — قصّه لجزء أقصر وجرّب تاني.');
+    const ext = /mp4/.test(type) ? 'mp4' : 'webm';
+    const base = String(file.name || 'video').replace(/\.[^.]+$/, '');
+    if(onProgress) onProgress(100);
+    return new File([blob], base + '-compressed.' + ext, {type});
+  }finally{
+    cancelAnimationFrame(raf);
+    try{ video.pause(); video.removeAttribute('src'); video.load(); }catch(e){}
+    URL.revokeObjectURL(url);
+    if(audioCtx) try{ audioCtx.close(); }catch(e){}
+  }
 }
 async function uploadCustomObject(path, file){
   const {error} = await REAL.sb.storage.from(CUSTOM_BUCKET).upload(path, file, {
@@ -4923,6 +5037,26 @@ async function saveCustomExercise(){
       const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
     }));
   const stamp = Date.now();
+  if(d.videoFile && d.videoFile.size > CUSTOM_VIDEO_TARGET){
+    const cbtn = document.getElementById('ceSaveBtn'), cmsg = document.getElementById('ceSaveMsg');
+    d.busy = true;
+    if(cbtn) cbtn.disabled = true;
+    if(cmsg) cmsg.innerHTML = '<div class="noteBox">بنضغط الفيديو جوه الموبايل عشان يدخل في التخزين المجاني… سيب الشاشة مفتوحة وما تقفلش التطبيق.</div>';
+    try{
+      const small = await compressVideoToFit(d.videoFile, pct => {
+        if(cbtn) cbtn.textContent = 'جاري ضغط الفيديو… ' + pct + '%';
+      });
+      toast('الفيديو اتضغط من ' + fmtBytes(d.videoFile.size) + ' لـ ' + fmtBytes(small.size) + ' ✓');
+      d.videoFile = small;
+    }catch(err){
+      d.busy = false;
+      if(cbtn){ cbtn.disabled = false; cbtn.textContent = d.editId ? 'احفظ تعديل التمرين الخاص' : 'احفظ التمرين الخاص بيا'; }
+      const text = customErrAr(err, 'upload');
+      if(cmsg) cmsg.innerHTML = '<div class="errBox">' + esc(text) + '</div>';
+      toast(text); return;
+    }
+    d.busy = false;
+  }
   const videoPath = d.videoFile ? REAL.profile.id + '/' + exerciseId + '/video-' + stamp + '.' + fileExt(d.videoFile, 'mp4') : null;
   const thumbPath = d.thumbFile ? REAL.profile.id + '/' + exerciseId + '/thumbnail-' + stamp + '.' + fileExt(d.thumbFile, 'jpg') : null;
   const btn = document.getElementById('ceSaveBtn'), msg = document.getElementById('ceSaveMsg');
