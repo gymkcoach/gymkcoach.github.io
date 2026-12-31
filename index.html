@@ -954,6 +954,27 @@ function subOf(e){const t=e.name+' '+e.target;
 EXERCISES.forEach(e=>e.sub=subOf(e));
 const SUB_COUNTS={};EXERCISES.forEach(e=>{const k=e.muscle+'|'+e.sub;SUB_COUNTS[k]=(SUB_COUNTS[k]||0)+1});
 function allExercises(){return EXERCISES.concat(S.customExercises||[])}
+/* مكتبة المدرب الخاصة: القسم اسم حر يكتبه المدرب (كالستنيكس مثلًا) ويتخزن
+   في حقل muscle نفسه، فلا يحتاج تعديل قاعدة بيانات. الأقسام الفاضية لسه
+   بتتفتكر على الجهاز لحد ما يتحط فيها أول تمرين، وبعدها بتبقى في القاعدة. */
+function isCoachAccount(){return !!(S.account&&(S.account.role==='coach'||S.account.role==='master'||S.account.profileRole==='master'||S.account.isMaster))}
+function myCustomExercises(){return (S.customExercises||[]).filter(e=>e.custom&&e.mine)}
+function customSectionKey(){const id=(S.account&&(S.account.coachId||S.account.name))||'coach';return 'gymk-my-sections:'+id}
+function storedCustomSections(){try{const v=JSON.parse(localStorage.getItem(customSectionKey())||'[]');return Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.trim()):[]}catch(_e){return[]}}
+function rememberCustomSection(name){name=String(name||'').trim();if(!name||MUSCLES.includes(name))return;
+ const list=storedCustomSections();if(!list.includes(name)){list.push(name);
+  try{localStorage.setItem(customSectionKey(),JSON.stringify(list))}catch(_e){}}}
+function forgetCustomSection(name){try{localStorage.setItem(customSectionKey(),
+ JSON.stringify(storedCustomSections().filter(x=>x!==name)))}catch(_e){}}
+function customSectionNames(){const fromEx=[...new Set(myCustomExercises().map(e=>e.muscle).filter(Boolean))];
+ const priv=fromEx.filter(m=>!MUSCLES.includes(m));
+ storedCustomSections().forEach(m=>{if(!priv.includes(m))priv.push(m)});
+ const pub=MUSCLES.slice(1).filter(m=>fromEx.includes(m));
+ return priv.concat(pub)}
+function allMuscleNames(){const extra=customSectionNames().filter(m=>!MUSCLES.includes(m));
+ return MUSCLES.concat(extra)}
+function subsForMuscle(m){if(SUBS[m])return SUBS[m];
+ return [...new Set(allExercises().filter(e=>e.muscle===m).map(e=>e.sub).filter(Boolean))]}
 function customSnapshot(e){return e&&e.custom?{custom:true,customId:e.customId,coachId:e.coachId,name:e.name,en:e.en||'Custom exercise',muscle:e.muscle,sub:e.sub,equip:e.equip,level:e.level,target:e.target,steps:e.steps||[],mistakes:e.mistakes||'',breath:e.breath||'',easier:e.easier||'',harder:e.harder||'',safety:e.safety||'',videoPath:e.videoPath||null,thumbnailPath:e.thumbnailPath||null,videoMime:e.videoMime||null,videoSize:e.videoSize||null}:null}
 function registerCustomSnapshot(snap){if(!snap||!snap.customId)return null;const id='custom:'+snap.customId;let e=(S.customExercises||[]).find(x=>x.id===id);if(!e){e=Object.assign({},snap,{id,custom:true,mine:false});S.customExercises.push(e)}return e}
 const exById=id=>allExercises().find(e=>e.id===id)||{id,name:'تمرين خاص محذوف',en:'Custom exercise',muscle:'كارديو',sub:'عام',equip:'—',level:'—',target:'التمرين ده اتحذف من مكتبة المدرب',steps:['كلم مدربك يبعت لك البديل.'],mistakes:'',breath:'',easier:'',harder:'',safety:''};
@@ -1005,6 +1026,7 @@ let trainees=[]; /* real clients loaded from Supabase */
 /* حالة التطبيق */
 let S={customExercises:[],customSetupNeeded:false,customLoadError:'',mode:'coach',screen:'dash',builder:mkProg('برنامج جديد — من اختيار المدرب','بناء عضل',6,[{name:'يوم من اختياري 1',items:[]},{name:'يوم من اختياري 2',items:[]},{name:'يوم من اختياري 3',items:[]}]),bDay:0,templates:clone(TEMPLATES),builderFor:null,drafts:{},
  libQ:'',libMuscle:'الكل',libSub:'الكل',libEquip:'الكل',libLevel:'الكل',libLimit:36,
+ myLibQ:'',myLibSection:'الكل',
  selTrainee:null,detailTrainee:null,assignSel:[],assignMsg:'أهلًا! ده برنامجك الجديد، ركّز على الشكل الصح وزوّد الوزن بالتدريج. أي وجع غير طبيعي كلمني على طول.',
  assignDate:new Date().toISOString().slice(0,10),assignWeeks:6,inviteCode:'',briefClient:null,
  traineeLogs:{}, /* {traineeId:{itemUid:{sets:[{w,r,done}],done:bool}}} */
@@ -1081,6 +1103,7 @@ const RAIL_ICONS={
  assess:'<circle cx="10" cy="8" r="3.6"/><path d="M4.5 20c.6-3.2 2.7-4.8 5.5-4.8 1.5 0 2.8.5 3.8 1.4"/><path d="M18.5 5v6M15.5 8h6"/>',
  users:'<circle cx="9" cy="8.5" r="3.4"/><path d="M3.5 19.5c.6-3 2.7-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/><path d="M16 5.6a3.4 3.4 0 0 1 0 5.9M17.8 15.3c1.6.7 2.5 2 2.8 4.2"/>',
  lib:'<path d="M7 7v10M4 9.5v5M17 7v10M20 9.5v5M7 12h10"/>',
+ mylib:'<path d="M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3Z"/><path d="M5 16.5A2.5 2.5 0 0 1 7.5 14H19"/><path d="M12 7v5M9.5 9.5h5"/>',
  builder:'<path d="m12 3.5 9 4.7-9 4.7-9-4.7Z"/><path d="m3.8 13.2 8.2 4.3 8.2-4.3"/><path d="m3.8 16.9 8.2 4.3 8.2-4.3"/>',
  ai:'<path d="M11 4l1.6 4.9 4.9 1.6-4.9 1.6L11 17l-1.6-4.9L4.5 10.5l4.9-1.6Z"/><path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/>',
  assign:'<path d="M20.5 3.5 10.8 13.2"/><path d="M20.5 3.5 14 20.5l-3.2-7.3-7.3-3.2Z"/>',
@@ -1099,6 +1122,7 @@ function railSections(){return S.mode==='coach'
    .concat([{key:'followup',icon:'chart',label:'المتابعة'},
    {key:'assess',icon:'assess',label:'عميل جديد'},
    {key:'trainees',icon:'users',label:'المتدربين'},{key:'lib',icon:'lib',label:'المكتبة'},
+   {key:'mylib',icon:'mylib',label:'مكتبتي الخاصة'},
    {key:'builder',icon:'builder',label:'المنشئ'},{key:'ai',icon:'ai',label:'المساعد الذكي'},
    {key:'assign',icon:'assign',label:'الإرسال'}])
  :[{key:'trainee',icon:'flame',label:'تمرين النهارده'},{key:'followup',icon:'chart',label:'المتابعة'},{key:'lib',icon:'lib',label:'المكتبة'}]}
@@ -1146,10 +1170,17 @@ function railPanel(key){
  if(key==='trainees')return {icon:'users',title:'المتدربين',desc:trainees.length+' متدرب — اختار واحد للمتابعة',choices:
   [ch('كل المتدربين','',A('railGo','dash','dash-trainees'),1)].concat(
    trainees.map(t=>{const a=window.GYMK_TRAINEE_ALERT?window.GYMK_TRAINEE_ALERT(t.id):null;return ch((a&&a.count?'<span class="redDot small" aria-hidden="true"></span>':'')+esc(t.name),(a&&a.irregularity.irregular?'غير منتظم: '+a.irregularity.reasons.join(' • '):(t.goal||'هدف غير محدد')+' • التزام '+(t.adherence||0)+'٪ • '+((t.program&&t.program.name)||'لسه من غير جدول')),A('railTrainee',t.id))}))};
+ if(key==='mylib'){const mine=myCustomExercises();const secs=customSectionNames();
+  const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
+  return {icon:'mylib',title:'مكتبتي الخاصة',desc:mine.length+' تمرين خاص بيك — أقسامك انت بس، مش ظاهرة لأي مدرب تاني',choices:
+  [ch('افتح مكتبتي الخاصة',mine.length+' تمرين في '+secs.length+' قسم',A('railMyLib','الكل'),1),
+   ch('+ اعمل قسم خاص جديد','اسم حر زي كالستنيكس، وحط تحته تمارينك بالفيديو',A('newCustomSection')),
+   ch('+ اعمل تمرين من الصفر','اسم وتعليمات وفيديو من عندك',A('openCustomExercise','','mylib'))].concat(
+   secs.map(m=>ch(m,(counts[m]||0)+' تمرين خاص'+(MUSCLES.includes(m)?'':' — قسمك الخاص'),A('railMyLib',m),0,m)))};}
  if(key==='lib'){const all=pickerExercises();const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
   return {icon:'lib',title:'مكتبة التمارين',desc:all.length+' تمرين — اختار العضلة على طول',choices:
   [ch('كل التمارين',all.length+' تمرين مشروح خطوة بخطوة',A('railLib','الكل'),1)].concat(
-   MUSCLES.slice(1).map(m=>ch(m,(counts[m]||0)+' تمرين — '+(SUBS[m]||[]).join('، '),A('railLib',m),0,m)))};}
+   allMuscleNames().slice(1).map(m=>ch(m,(counts[m]||0)+' تمرين'+(MUSCLES.includes(m)?' — '+(SUBS[m]||[]).join('، '):' — من مكتبتك الخاصة'),A('railLib',m),0,m)))};}
  if(key==='builder')return {icon:'builder',title:'منشئ البرامج',desc:'جدول كل عميل باختيارك انت — فاضي لحد ما تعمله',choices:[
   ch('افتح المنشئ','',A('railGo','builder','b-start'),1),
   ch('بيانات البرنامج','الاسم والهدف والمدة وعدد الأيام',A('railGo','builder','b-info')),
@@ -1243,6 +1274,7 @@ function railSectionToggle(key){S.railSection=(S.railSection===key?null:key);
  if(S.railSection&&window.innerWidth<900)S.railOpen=false;renderRail()}
 function railGo(screen,anchor){go(screen,anchor||null)}
 function railLib(m){S.libMuscle=m;S.libSub='الكل';S.libLimit=36;go('lib',m==='الكل'?'lib-sections':'lib-filters')}
+function railMyLib(m){S.myLibSection=m||'الكل';go('mylib','mylib-top')}
 const PILOT_NOTE='الحسابات والبرامج والتسجيلات محاكاة على الجهاز ده بس، ومش بتتزامن بين موبايل المدرب وموبايل المتدرب لسه. أزرار الواتساب وفيديوهات الشرح حقيقية وبتشتغل من الأرقام اللي بتتكتب في الحسابات.';
 function pilotBanner(){return '<div class="noteBox" style="margin-bottom:12px"><b>تجربة على نفس الجهاز</b> — '+PILOT_NOTE+'</div>'}
 function render(){renderRail();const app=$('#app');
@@ -1250,6 +1282,7 @@ function render(){renderRail();const app=$('#app');
  if(!S.account)app.innerHTML=vAuth();
  else if(S.screen==='dash')app.innerHTML=vDash();
  else if(S.screen==='lib')app.innerHTML=vLib();
+ else if(S.screen==='mylib')app.innerHTML=vMyLib();
  else if(S.screen==='builder')app.innerHTML=vBuilder();
  else if(S.screen==='assign')app.innerHTML=vAssign();
  else if(S.screen==='trainee')app.innerHTML=vTrainee();
@@ -1616,25 +1649,79 @@ function libFiltered(){return allExercises().filter(e=>
  (S.libEquip==='الكل'||e.equip===S.libEquip)&&
  (S.libLevel==='الكل'||e.level===S.libLevel)&&
  (e.name.includes(S.libQ)||e.en.toLowerCase().includes(S.libQ.toLowerCase())||e.target.includes(S.libQ)||e.muscle.includes(S.libQ)||e.sub.includes(S.libQ)||e.equip.includes(S.libQ)))}
+function myLibCardHtml(){const mine=myCustomExercises();const secs=customSectionNames();
+ const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
+ return '<section class="card customCard" style="margin:12px 0"><h2>مكتبتي الخاصة</h2>'+
+ '<p class="sub">مكتبتك انت بس: اعمل أقسامك الخاصة باسم حر (زي كالستنيكس) وحط تحتها تمارينك بفيديوهاتك، أو ضيف تمرينك تحت عضلة موجودة. مش ظاهرة لأي مدرب تاني، والمتدرب يشوف التمرين بس لو حطيته في جدوله وبعته له أو شاركته معاه هو بالذات.</p>'+
+ '<div class="row" style="margin-top:10px"><button class="btn pri" '+A('railMyLib','الكل')+'>افتح مكتبتي الخاصة</button>'+
+ '<button class="btn" '+A('newCustomSection')+'>+ اعمل قسم خاص جديد</button>'+
+ '<button class="btn" '+A('openCustomExercise','','mylib')+'>+ اعمل تمرين من الصفر</button>'+
+ '<span class="tag customBadge">'+mine.length+' تمرين خاص بيا</span></div>'+
+ (S.customLoadError?'<div class="errBox" style="margin-top:10px">'+esc(S.customLoadError)+'</div>':'')+
+ (secs.length?'<div class="row" style="margin-top:12px">'+secs.map(m=>
+  '<button class="chip" '+A('railMyLib',m)+'>'+esc(m)+' ('+(counts[m]||0)+')</button>').join('')+'</div>'
+  :'<p class="small" style="margin-top:10px">لسه ما عملتش أقسام ولا تمارين خاصة — ابدأ بقسمك الأول.</p>')+'</section>'}
+function myLibFiltered(){const q=String(S.myLibQ||'').trim().toLowerCase();
+ return myCustomExercises().filter(e=>
+  (S.myLibSection==='الكل'||e.muscle===S.myLibSection)&&
+  (!q||e.name.toLowerCase().includes(q)||String(e.sub||'').toLowerCase().includes(q)||
+   String(e.muscle||'').toLowerCase().includes(q)||String(e.equip||'').toLowerCase().includes(q)||
+   String(e.target||'').toLowerCase().includes(q)))}
+function myLibListHtml(){const list=myLibFiltered();
+ if(!list.length)return '<div class="card" style="text-align:center;padding:24px"><h3>مفيش تمارين مطابقة</h3>'+
+  '<p class="sub">'+(S.myLibSection==='الكل'?'لسه مكتبتك فاضية — اعمل قسمك الأول أو تمرينك الأول.':'القسم ده لسه فاضي — ضيف أول تمرين تحته.')+'</p>'+
+  '<button class="btn pri sm" style="margin-top:10px" '+A('openCustomExercise','','mylib',S.myLibSection==='الكل'?'':S.myLibSection)+'>+ ضيف تمرين هنا</button></div>';
+ return '<div class="grid two">'+list.map(e=>
+  '<div class="pickRow"><div class="exGlyph" style="width:44px;height:44px">'+glyph(e.muscle,26)+'</div>'+
+  '<div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+esc(e.name)+'</h3>'+
+  '<span class="small">'+esc(e.muscle)+' • '+esc(e.sub)+' • '+esc(e.equip)+' • '+esc(e.level)+
+  (e.videoPath?' • ▶ فيه فيديو خاص':' • من غير فيديو')+'</span></div>'+
+  '<button class="btn sm ghost" '+A('openExercise',e.id)+'>فتح</button>'+
+  '<button class="btn sm" '+A('openCustomExercise',e.id,'mylib')+'>عدّل</button></div>').join('')+'</div>'}
+function vMyLib(){const mine=myCustomExercises();const secs=customSectionNames();
+ const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
+ if(S.myLibSection!=='الكل'&&!secs.includes(S.myLibSection))S.myLibSection='الكل';
+ return '<section id="mylib-top"><h1>مكتبتي الخاصة</h1>'+
+ '<p class="sub" style="margin-bottom:6px">'+mine.length+' تمرين خاص بيك في '+secs.length+' قسم — أقسامك الخاصة والعضلات اللي ضفت تحتها. دي مكتبتك انت بس، وتقدر تحط أي تمرين منها في جدول متدرب وتبعته له فيشوف التمرين والفيديو في برنامجه.</p>'+
+ '<div class="row" style="margin:12px 0"><button class="btn pri" '+A('newCustomSection')+'>+ اعمل قسم خاص جديد</button>'+
+ '<button class="btn" '+A('openCustomExercise','','mylib',S.myLibSection==='الكل'?'':S.myLibSection)+'>+ اعمل تمرين من الصفر</button>'+
+ '<button class="btn ghost" '+A('go','lib')+'>المكتبة العامة</button></div>'+
+ (S.customLoadError?'<div class="errBox">'+esc(S.customLoadError)+'</div>':'')+
+ secHead(1,'أقسامي','قسمك الخاص باسم حر زي كالستنيكس، أو عضلة من المكتبة العامة ضفت تحتها تمارينك.','mylib-sections')+
+ '<div class="dirGrid">'+
+  '<button class="card dirCard '+(S.myLibSection==='الكل'?'on':'')+'" '+A('setMyLibSection','الكل')+'>'+
+  '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph('كارديو',27)+'</div>'+
+  '<div style="flex:1;min-width:90px"><h3 style="margin:0">كل مكتبتي</h3><span class="small">'+mine.length+' تمرين</span></div></div></button>'+
+  secs.map(m=>'<button class="card dirCard '+(S.myLibSection===m?'on':'')+'" '+A('setMyLibSection',m)+'>'+
+  '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph(m,27)+'</div>'+
+  '<div style="flex:1;min-width:90px"><h3 style="margin:0">'+esc(m)+'</h3><span class="small">'+(counts[m]||0)+' تمرين'+
+  (MUSCLES.includes(m)?'':' — قسمك الخاص')+'</span></div></div></button>').join('')+'</div>'+
+ secHead(2,'بحث في مكتبتي','ابحث باسم التمرين أو القسم أو الأداة.','mylib-search')+
+ '<input class="inp" placeholder="ابحث في تمارينك الخاصة…" value="'+esc(S.myLibQ)+'" '+AIn('myLibSearch')+' aria-label="بحث في مكتبتي الخاصة">'+
+ '<div class="row" style="margin:12px 0">'+['الكل'].concat(secs).map(m=>
+  '<button class="chip '+(S.myLibSection===m?'on':'')+'" '+A('setMyLibSection',m)+'>'+esc(m)+
+  (m==='الكل'?' ('+mine.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
+ secHead(3,'تماريني','المعروض دلوقتي: '+(S.myLibSection==='الكل'?'كل مكتبتي':S.myLibSection)+' • '+myLibFiltered().length+' تمرين.','mylib-results')+
+ '<div id="myLibList">'+myLibListHtml()+'</div></section>'}
 function vLib(){
  const all=allExercises();const equips=['الكل'].concat([...new Set(all.map(e=>e.equip))]);const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);const subCounts={};all.forEach(e=>{const k=e.muscle+'|'+e.sub;subCounts[k]=(subCounts[k]||0)+1});const mine=(S.customExercises||[]).filter(e=>e.mine);const isCoach=!!(S.account&&(S.account.role==='coach'||S.account.role==='master'||S.account.profileRole==='master'||S.account.isMaster));
  const levels=['الكل','مبتدئ','متوسط','متقدم'];
  const list=libFiltered();
- const subs=S.libMuscle==='الكل'?[]:(SUBS[S.libMuscle]||[]);
- return  (isCoach?'<section class="card customCard" style="margin:12px 0"><h2>تماريني الخاصة</h2><p class="sub">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات. اعمل تمرين فاضي من الصفر: اسم وتعليمات وفيديو من موبايلك أو تصويرك.</p><div class="row" style="margin-top:10px"><button class="btn pri" '+A('openCustomExercise','','lib')+'>+ اعمل تمرين من الصفر</button><span class="tag customBadge">'+mine.length+' تمرين خاص بيا</span></div>'+(S.customLoadError?'<div class="errBox" style="margin-top:10px">'+esc(S.customLoadError)+'</div>':'')+(mine.length?'<div class="grid two" style="margin-top:12px">'+mine.map(e=>'<div class="pickRow"><div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+esc(e.name)+'</h3><span class="small">'+esc(e.muscle)+' • '+esc(e.sub)+' • '+(e.videoPath?'فيه فيديو خاص':'من غير فيديو')+'</span></div><button class="btn sm ghost" '+A('openExercise',e.id)+'>فتح</button><button class="btn sm" '+A('openCustomExercise',e.id,'lib')+'>عدّل</button></div>').join('')+'</div>':'<p class="small" style="margin-top:10px">لسه ما عملتش تمارين خاصة.</p>')+'</section>':'')+
+ const subs=S.libMuscle==='الكل'?[]:subsForMuscle(S.libMuscle);
+ return  (isCoach?myLibCardHtml():'')+
 '<h1>مكتبة التمارين</h1><p class="sub" style="margin-bottom:6px">'+all.length+' تمرين مشروح خطوة بخطوة، مقسمة أقسام واضحة: اختار العضلة، وبعدين الجزء اللي عايزه منها بالظبط.</p>'+
  jumpBar([['lib-sections','أقسام العضلات'],['lib-filters','البحث والفلاتر'],['lib-results','النتائج']])+
  secHead(1,'أقسام العضلات','كل عضلة قسم لوحده، وجواها أجزاؤها بعدد تمارين كل جزء. دوس على القسم يفتح تمارينه.','lib-sections')+
- '<div class="dirGrid">'+MUSCLES.slice(1).map(m=>
+ '<div class="dirGrid">'+allMuscleNames().slice(1).map(m=>
   '<button class="card dirCard '+(S.libMuscle===m?'on':'')+'" '+A('openLibSection',m)+'>'+
   '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph(m,27)+'</div>'+
   '<div style="flex:1;min-width:90px"><h3 style="margin:0">'+m+'</h3><span class="small">'+(counts[m]||0)+' تمرين</span></div></div>'+
   '<span class="small" style="display:block;margin-top:9px;line-height:1.9">'+
-  (SUBS[m]||[]).map(x=>x+' ('+(subCounts[m+'|'+x]||0)+')').join(' • ')+'</span></button>').join('')+'</div>'+
+  (MUSCLES.includes(m)?subsForMuscle(m).map(x=>x+' ('+(subCounts[m+'|'+x]||0)+')').join(' • '):'قسمك الخاص — تمارينك انت بس')+'</span></button>').join('')+'</div>'+
  secHead(2,'البحث والفلاتر','ضيّق النتائج خطوة خطوة: عضلة، جزء، أداة، مستوى.','lib-filters')+
  '<input class="inp" placeholder="ابحث باسم التمرين أو الجزء أو الأداة… مثال: بايسبس، صدر علوي، كابل" value="'+esc(S.libQ)+'" '+AIn('libSearch')+' aria-label="بحث في المكتبة">'+
  '<div class="filterGroup" style="margin-top:14px"><label class="f">أ — العضلة</label><div class="row">'+
- MUSCLES.map(m=>'<button class="chip '+(S.libMuscle===m?'on':'')+'" '+A('setLib','libMuscle',m)+'>'+m+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div></div>'+
+ allMuscleNames().map(m=>'<button class="chip '+(S.libMuscle===m?'on':'')+'" '+A('setLib','libMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div></div>'+
  '<div class="filterGroup"><label class="f">ب — الجزء من العضلة'+(S.libMuscle==='الكل'?' (اختار عضلة الأول عشان تظهر أجزاؤها)':' — '+S.libMuscle)+'</label><div class="row">'+
  (S.libMuscle==='الكل'
   ?'<span class="small">مثال: ذراعين جواها بايسبس وترايسبس وساعد، وصدر جواه علوي وأوسط وسفلي وداخلي.</span>'
@@ -1849,7 +1936,7 @@ function openPicker(replaceIdx){
   '<button class="iconBtn" '+A('closeSheet')+' aria-label="إغلاق قائمة التمارين">✕</button></div>'+
   '<p class="sub" style="margin-bottom:12px">'+(cur?'اختار أي بديل يعجبك من المكتبة — المجموعات والعدات والراحة هيفضلوا زي ما ظبطتهم، وتقدر تعدّلهم بعدين.':'اختار من مكتبة فيها '+all.length+' تمرين، أي عضلة وأي أداة — مش لازم تمشي على اقتراح حد. افتح الشرح الأول لو حابب قبل ما تضيف.')+'</p>'+
    '<button class="btn pri" style="width:100%;margin-bottom:12px" '+A('openCustomExercise','','picker')+'>+ اعمل تمرين من الصفر — اسم وتعليمات وفيديو من عندك</button><p class="small" style="margin-bottom:12px">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات.</p><input class="inp" placeholder="ابحث بالاسم أو العضلة أو الأداة…" '+AIn('pickSearch')+' aria-label="بحث">'+
-  '<label class="f" style="margin-top:12px">أ — العضلة</label><div class="row" style="margin-bottom:10px">'+MUSCLES.map(m=>'<button class="chip pk-chip '+(m==='الكل'?'on':'')+'" data-m="'+esc(m)+'" '+A('pickMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
+  '<label class="f" style="margin-top:12px">أ — العضلة</label><div class="row" style="margin-bottom:10px">'+allMuscleNames().map(m=>'<button class="chip pk-chip '+(m==='الكل'?'on':'')+'" data-m="'+esc(m)+'" '+A('pickMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
   '<label class="f">ب — الجزء من العضلة</label><div class="row" id="pickSubs" style="margin-bottom:12px">'+pickSubsHtml()+'</div>'+
   '<div id="pickList" class="grid" style="gap:9px"></div>');
   refreshPicker();
@@ -1864,9 +1951,9 @@ function openPicker(replaceIdx){
 }
 function pickSubsHtml(){
  if(pickMuscle==='الكل')return '<span class="small">اختار عضلة الأول عشان تظهر أجزاؤها — مثال: ذراعين فيها بايسبس وترايسبس وساعد.</span>';
- return ['الكل'].concat(SUBS[pickMuscle]||[]).map(x=>'<button class="chip pk-sub '+(pickSub===x?'on':'')+'" data-m="'+esc(x)+'" '+A('pickSub',x)+'>'+(x==='الكل'?'كل '+esc(pickMuscle):esc(x)+' ('+pickerExercises().filter(e=>e.muscle===pickMuscle&&e.sub===x).length+')')+'</button>').join('')}
+ return ['الكل'].concat(subsForMuscle(pickMuscle)).map(x=>'<button class="chip pk-sub '+(pickSub===x?'on':'')+'" data-m="'+esc(x)+'" '+A('pickSub',x)+'>'+(x==='الكل'?'كل '+esc(pickMuscle):esc(x)+' ('+pickerExercises().filter(e=>e.muscle===pickMuscle&&e.sub===x).length+')')+'</button>').join('')}
 function refreshPicker(){
- const q=pickerText(pickQ).trim().toLowerCase();const list=pickerExercises().filter(e=>(pickMuscle==='الكل'||e.muscle===pickMuscle)&&(pickSub==='الكل'||e.sub===pickSub)&&(!q||e.name.toLowerCase().includes(q)||e.sub.toLowerCase().includes(q)||e.en.toLowerCase().includes(q)||e.target.toLowerCase().includes(q)||e.equip.toLowerCase().includes(q)));
+ const q=pickerText(pickQ).trim().toLowerCase();const list=pickerExercises().filter(e=>(pickMuscle==='الكل'||e.muscle===pickMuscle)&&(pickSub==='الكل'||e.sub===pickSub)&&(!q||e.name.toLowerCase().includes(q)||e.muscle.toLowerCase().includes(q)||e.sub.toLowerCase().includes(q)||e.en.toLowerCase().includes(q)||e.target.toLowerCase().includes(q)||e.equip.toLowerCase().includes(q)));
  const el=$('#pickList');if(!el)return;
  const shown=list.slice(0,40);
  el.innerHTML=list.length?('<p class="small">'+list.length+' تمرين مطابق'+(list.length>shown.length?' — بنعرض أول '+shown.length+'، فلتر بالعضلة أو ابحث عشان توصل أسرع':'')+'</p>')+
@@ -2927,6 +3014,10 @@ const ACTIONS={
  railClose:()=>{S.railSection=null;renderRail()},
  railGo:(el,scr,anchor)=>railGo(scr,anchor),
  railLib:(el,m)=>railLib(m),
+ railMyLib:(el,m)=>railMyLib(m),
+ setMyLibSection:(el,m)=>{S.myLibSection=m;render()},
+ myLibSearch:el=>{S.myLibQ=el.value;const b=document.getElementById('myLibList');if(b)b.innerHTML=myLibListHtml()},
+ newCustomSection:()=>toast('سجل دخول كمدرب الأول عشان تعمل قسم خاص'),
  railTrainee:(el,id)=>{S.railSection=null;openTDetail(id)},
  railMode:(el,m)=>{if(S.account&&S.account.role==='coach')setMode(m)},
  switchAccount:()=>switchAccount('choose'),
@@ -3270,6 +3361,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20261231-master-custom1"></script>
+<script src="real.js?v=20261231-my-library1"></script>
 </body>
 </html>

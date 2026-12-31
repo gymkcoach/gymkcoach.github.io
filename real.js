@@ -1671,7 +1671,7 @@ async function loadCoachData(){
   const today = new Date().toISOString().slice(0, 10);
   S.checkins = new Set(logs.filter(l => l.log_date === today).map(l => l.trainee_id)).size;
   S.coachProfile = {name: REAL.profile.display_name, contact: REAL.profile.whatsapp_e164 || '', whatsapp: REAL.profile.whatsapp_e164 || ''};
-  S.account = {role:'coach', profileRole: REAL.profile.role, isMaster: isMasterProfile(REAL.profile),
+  S.account = {role:'coach', coachId: REAL.profile.id, profileRole: REAL.profile.role, isMaster: isMasterProfile(REAL.profile),
     name: REAL.profile.display_name, contact: REAL.profile.whatsapp_e164 || ''};
   if(isMasterProfile(REAL.profile)) await loadMasterCoaches();
   await loadSubscriptions();
@@ -4806,14 +4806,15 @@ function customField(id, label, inner, hint, wide){
   return '<div class="field' + ((wide || ['ceName','ceTarget','ceInstructions','ceSafety'].includes(id)) ? ' wide' : '') + '"><label class="f" for="' + id + '">' + label + '</label>' + inner +
     (hint ? '<span class="small">' + hint + '</span>' : '') + '</div>';
 }
-function openCustomExerciseForm(editId, returnTo){
+function openCustomExerciseForm(editId, returnTo, presetSection){
   if(!REAL.profile || !isCoachLikeProfile(REAL.profile)){ toast('التمارين الخاصة بيعملها حساب المدرب المعتمد بس'); return; }
   const e = editId ? exById(editId) : null;
   if(editId && (!e || !e.custom || !e.mine)){ toast('التمرين الخاص ده مش بتاعك أو مش موجود'); return; }
   REAL.customDraft = {editId: e ? e.customId : null, returnTo: returnTo || 'lib',
     videoFile:null, thumbFile:null, videoUrl:null, thumbUrl:null,
     removeVideo:false, removeThumb:false, busy:false};
-  const muscles = MUSCLES.slice(1);
+  const muscles = allMuscleNames().slice(1);
+  const presetMuscle = e ? e.muscle : (presetSection || '');
   const subs = [...new Set(Object.values(SUBS).flat())];
   const equips = [...new Set(EXERCISES.map(x => x.equip))];
   const shared = e ? (e.sharedTraineeIds || []) : [];
@@ -4826,7 +4827,7 @@ function openCustomExerciseForm(editId, returnTo){
     '<div class="customForm">' +
     customField('ceName','اسم التمرين *','<input class="inp" id="ceName" placeholder="اكتب اسم التمرين زي ما تحب المتدرب يشوفه" value="' + esc(e ? e.name : '') + '">') +
     '<div class="row">' +
-    customField('ceMuscle','العضلة *','<select class="inp" id="ceMuscle">' + muscles.map(m => '<option ' + (e && e.muscle === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select>') +
+    customField('ceMuscle','القسم / العضلة *','<input class="inp" id="ceMuscle" list="ceMuscles" placeholder="اختار عضلة أو اكتب قسمك الخاص زي كالستنيكس" value="' + esc(presetMuscle) + '"><datalist id="ceMuscles">' + muscles.map(m => '<option value="' + esc(m) + '">').join('') + '</datalist>','اكتب اسم قسم جديد وهيتعمل قسمك الخاص في مكتبتك على طول.') +
     customField('ceSub','الجزء من العضلة','<input class="inp" id="ceSub" list="ceSubs" placeholder="مثال: علوي / بايسبس / جلوتس" value="' + esc(e ? e.sub : '') + '"><datalist id="ceSubs">' + subs.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>') +
     '</div><div class="row">' +
     customField('ceEquip','الأداة','<input class="inp" id="ceEquip" list="ceEquips" placeholder="مثال: دمبل / كابل / وزن الجسم" value="' + esc(e ? e.equip : '') + '"><datalist id="ceEquips">' + equips.map(x => '<option value="' + esc(x) + '">').join('') + '</datalist>') +
@@ -5029,7 +5030,7 @@ async function saveCustomExercise(){
   if(!REAL.profile || !isCoachLikeProfile(REAL.profile)){ toast('التمارين الخاصة بيعملها حساب المدرب المعتمد بس'); return; }
   const name = fieldVal('ceName'), muscle = fieldVal('ceMuscle'), instructions = fieldVal('ceInstructions');
   if(name.length < 2){ toast('اكتب اسم التمرين الأول'); document.getElementById('ceName').focus(); return; }
-  if(!muscle){ toast('اختار العضلة'); return; }
+  if(muscle.length < 2 || muscle.length > 60){ toast('اكتب اسم القسم أو العضلة (من حرفين لـ60 حرف)'); document.getElementById('ceMuscle').focus(); return; }
   if(instructions.length < 2){ toast('اكتب تعليمات الأداء عشان المتدرب يعرف يعمل التمرين'); document.getElementById('ceInstructions').focus(); return; }
   const existing = d.editId ? exById('custom:' + d.editId) : null;
   const exerciseId = d.editId || (crypto.randomUUID ? crypto.randomUUID() :
@@ -5119,6 +5120,7 @@ async function saveCustomExercise(){
     if(existing && thumbPath && existing.thumbnailPath && existing.thumbnailPath !== thumbPath) oldPaths.push(existing.thumbnailPath);
     if(existing && d.removeThumb && existing.thumbnailPath) oldPaths.push(existing.thumbnailPath);
     await removeCustomObjects(oldPaths);
+    rememberCustomSection(muscle);
     await loadCustomExercises();
     let savedExercise = exById('custom:' + saved.id);
     if(!savedExercise){
@@ -5136,6 +5138,9 @@ async function saveCustomExercise(){
       }else{
         addExercise(savedExercise.id); closeSheet();
       }
+    }else if(returnTo === 'mylib'){
+      S.myLibSection = muscle; closeSheet(); go('mylib', 'mylib-top');
+      if(savedExercise) openExercise(savedExercise.id);
     }else if(returnTo === 'builder' && savedExercise){
       closeSheet(); render();
     }else{
@@ -5161,6 +5166,27 @@ async function deleteCustomExercise(id){
   await removeCustomObjects([e.videoPath, e.thumbnailPath]);
   S.customExercises = S.customExercises.filter(x => x.id !== id);
   closeSheet(); render(); toast('اتحذف التمرين الخاص من مكتبتك');
+}
+
+function openNewCustomSection(){
+  if(!REAL.profile || !isCoachLikeProfile(REAL.profile)){ toast('الأقسام الخاصة بيعملها حساب المدرب المعتمد بس'); return; }
+  openSheet('<div class="row"><div style="flex:1;min-width:160px"><h2 style="margin:0">اعمل قسم خاص جديد</h2>' +
+    '<p class="sub" style="margin:6px 0 0">اسم حر على تخصصك انت، زي كالستنيكس أو يوجا أو تأهيل إصابات. القسم ده في مكتبتك الخاصة بس، وحط تحته تمارينك بفيديوهاتك.</p></div>' +
+    '<button class="iconBtn" ' + A('closeSheet') + ' aria-label="إغلاق">✕</button></div>' +
+    '<div class="field" style="margin-top:14px"><label class="f" for="newSectionName">اسم القسم *</label>' +
+    '<input class="inp" id="newSectionName" placeholder="مثال: كالستنيكس" maxlength="60"></div>' +
+    '<div class="row" style="margin-top:14px"><button class="btn pri" style="flex:1;padding:14px" ' + A('saveCustomSection') + '>اعمل القسم وضيف أول تمرين</button>' +
+    '<button class="btn ghost" ' + A('closeSheet') + '>إلغاء</button></div>');
+  const inp = document.getElementById('newSectionName'); if(inp) inp.focus();
+}
+function saveCustomSection(){
+  const name = fieldVal('newSectionName');
+  if(name.length < 2 || name.length > 60){ toast('اكتب اسم القسم (من حرفين لـ60 حرف)'); return; }
+  if(MUSCLES.includes(name)){ toast('ده قسم موجود أصلًا في المكتبة العامة — اختاره وانت بتعمل التمرين'); return; }
+  rememberCustomSection(name);
+  S.myLibSection = name;
+  toast('اتعمل قسم «' + name + '» في مكتبتك الخاصة ✓ ضيف أول تمرين تحته');
+  openCustomExerciseForm(null, 'mylib', name);
 }
 async function signedCustomUrl(path){
   if(!path) return null;
@@ -5892,7 +5918,9 @@ const workoutAiActions = {
 };
 
 Object.assign(ACTIONS, levelActions, workoutAiActions, {
-  openCustomExercise: (el, id, returnTo) => openCustomExerciseForm(id || null, returnTo || 'lib'),
+  openCustomExercise: (el, id, returnTo, section) => openCustomExerciseForm(id || null, returnTo || 'lib', section || ''),
+  newCustomSection: () => openNewCustomSection(),
+  saveCustomSection: () => saveCustomSection(),
   customFile: (el, kind) => customFileChosen(kind, el),
   customRemoveMedia: (el, kind) => {
     const d = REAL.customDraft; if(!d) return;
