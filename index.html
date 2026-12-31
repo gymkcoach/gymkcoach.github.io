@@ -1621,8 +1621,8 @@ function vLib(){
  const levels=['الكل','مبتدئ','متوسط','متقدم'];
  const list=libFiltered();
  const subs=S.libMuscle==='الكل'?[]:(SUBS[S.libMuscle]||[]);
- return '<h1>مكتبة التمارين</h1><p class="sub" style="margin-bottom:6px">'+all.length+' تمرين مشروح خطوة بخطوة، مقسمة أقسام واضحة: اختار العضلة، وبعدين الجزء اللي عايزه منها بالظبط.</p>'+
- (isCoach?'<section class="card customCard" style="margin:12px 0"><h2>تماريني الخاصة</h2><p class="sub">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات. اعمل تمرين فاضي من الصفر: اسم وتعليمات وفيديو من موبايلك أو تصويرك.</p><div class="row" style="margin-top:10px"><button class="btn pri" '+A('openCustomExercise','','lib')+'>+ اعمل تمرين من الصفر</button><span class="tag customBadge">'+mine.length+' تمرين خاص بيا</span></div>'+(S.customLoadError?'<div class="errBox" style="margin-top:10px">'+esc(S.customLoadError)+'</div>':'')+(mine.length?'<div class="grid two" style="margin-top:12px">'+mine.map(e=>'<div class="pickRow"><div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+esc(e.name)+'</h3><span class="small">'+esc(e.muscle)+' • '+esc(e.sub)+' • '+(e.videoPath?'فيه فيديو خاص':'من غير فيديو')+'</span></div><button class="btn sm ghost" '+A('openExercise',e.id)+'>فتح</button><button class="btn sm" '+A('openCustomExercise',e.id,'lib')+'>عدّل</button></div>').join('')+'</div>':'<p class="small" style="margin-top:10px">لسه ما عملتش تمارين خاصة.</p>')+'</section>':'')+
+ return  (isCoach?'<section class="card customCard" style="margin:12px 0"><h2>تماريني الخاصة</h2><p class="sub">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات. اعمل تمرين فاضي من الصفر: اسم وتعليمات وفيديو من موبايلك أو تصويرك.</p><div class="row" style="margin-top:10px"><button class="btn pri" '+A('openCustomExercise','','lib')+'>+ اعمل تمرين من الصفر</button><span class="tag customBadge">'+mine.length+' تمرين خاص بيا</span></div>'+(S.customLoadError?'<div class="errBox" style="margin-top:10px">'+esc(S.customLoadError)+'</div>':'')+(mine.length?'<div class="grid two" style="margin-top:12px">'+mine.map(e=>'<div class="pickRow"><div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+esc(e.name)+'</h3><span class="small">'+esc(e.muscle)+' • '+esc(e.sub)+' • '+(e.videoPath?'فيه فيديو خاص':'من غير فيديو')+'</span></div><button class="btn sm ghost" '+A('openExercise',e.id)+'>فتح</button><button class="btn sm" '+A('openCustomExercise',e.id,'lib')+'>عدّل</button></div>').join('')+'</div>':'<p class="small" style="margin-top:10px">لسه ما عملتش تمارين خاصة.</p>')+'</section>':'')+
+'<h1>مكتبة التمارين</h1><p class="sub" style="margin-bottom:6px">'+all.length+' تمرين مشروح خطوة بخطوة، مقسمة أقسام واضحة: اختار العضلة، وبعدين الجزء اللي عايزه منها بالظبط.</p>'+
  jumpBar([['lib-sections','أقسام العضلات'],['lib-filters','البحث والفلاتر'],['lib-results','النتائج']])+
  secHead(1,'أقسام العضلات','كل عضلة قسم لوحده، وجواها أجزاؤها بعدد تمارين كل جزء. دوس على القسم يفتح تمارينه.','lib-sections')+
  '<div class="dirGrid">'+MUSCLES.slice(1).map(m=>
@@ -3270,6 +3270,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20261231-video-compress1"></script>
+<script src="real.js?v=20261231-custom-top1"></script>
 </body>
 </html>
