@@ -1617,7 +1617,7 @@ function libFiltered(){return allExercises().filter(e=>
  (S.libLevel==='الكل'||e.level===S.libLevel)&&
  (e.name.includes(S.libQ)||e.en.toLowerCase().includes(S.libQ.toLowerCase())||e.target.includes(S.libQ)||e.muscle.includes(S.libQ)||e.sub.includes(S.libQ)||e.equip.includes(S.libQ)))}
 function vLib(){
- const all=allExercises();const equips=['الكل'].concat([...new Set(all.map(e=>e.equip))]);const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);const subCounts={};all.forEach(e=>{const k=e.muscle+'|'+e.sub;subCounts[k]=(subCounts[k]||0)+1});const mine=(S.customExercises||[]).filter(e=>e.mine);const isCoach=S.account&&S.account.role==='coach';
+ const all=allExercises();const equips=['الكل'].concat([...new Set(all.map(e=>e.equip))]);const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);const subCounts={};all.forEach(e=>{const k=e.muscle+'|'+e.sub;subCounts[k]=(subCounts[k]||0)+1});const mine=(S.customExercises||[]).filter(e=>e.mine);const isCoach=!!(S.account&&(S.account.role==='coach'||S.account.role==='master'||S.account.profileRole==='master'||S.account.isMaster));
  const levels=['الكل','مبتدئ','متوسط','متقدم'];
  const list=libFiltered();
  const subs=S.libMuscle==='الكل'?[]:(SUBS[S.libMuscle]||[]);
@@ -3270,6 +3270,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20261231-custom-top1"></script>
+<script src="real.js?v=20261231-master-custom1"></script>
 </body>
 </html>
