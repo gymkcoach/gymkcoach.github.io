@@ -6213,9 +6213,356 @@ document.addEventListener('keydown', function(e){
   if(e.target && e.target.id === 'realInviteCode2'){ e.preventDefault(); ACTIONS.realRedeemManual(); }
 });
 
+
+/* ---------- chat + nutrition builder (2027-01-02) ---------- */
+/* Chat: private thread per linked coach/trainee pair (RLS in
+   supabase/chat_messages.sql). Nutrition: coach builds a structured meal
+   plan, AI may propose a draft, coach approves/edits/rejects before send. */
+REAL.chat = {traineeId:null, messages:[], unread:0, unreadBy:{}, loading:false, error:''};
+REAL.nutri = {traineeId:null, draft:null, source:null, sending:false};
+
+function chatIsCoach(){ return !!(REAL.profile && (REAL.profile.role === 'coach' || REAL.profile.role === 'master')); }
+function chatPair(traineeId){
+  if(!REAL.profile) return null;
+  if(chatIsCoach()) return traineeId ? {coach: REAL.profile.id, trainee: traineeId} : null;
+  return REAL.coach ? {coach: REAL.coach.id, trainee: REAL.profile.id} : null;
+}
+async function loadChatUnread(){
+  if(!REAL.sb || !REAL.profile) return;
+  try{
+    const {data, error} = await REAL.sb.from('chat_messages')
+      .select('coach_id,trainee_id,sender_id')
+      .is('read_at', null).neq('sender_id', REAL.profile.id).limit(500);
+    if(error) return;
+    const by = {};
+    (data || []).forEach(m => { const k = chatIsCoach() ? m.trainee_id : m.coach_id; by[k] = (by[k] || 0) + 1; });
+    const total = (data || []).length;
+    const changed = total !== REAL.chat.unread;
+    REAL.chat.unread = total; REAL.chat.unreadBy = by;
+    if(changed && S.account) renderRail();
+  }catch(e){}
+}
+window.GYMK_CHAT_BADGE = function(){ return REAL.chat ? REAL.chat.unread : 0; };
+
+async function loadChatThread(traineeId, silent){
+  const pair = chatPair(traineeId);
+  if(!pair){ REAL.chat.messages = []; return; }
+  if(!silent) REAL.chat.loading = true;
+  const {data, error} = await REAL.sb.from('chat_messages')
+    .select('*').eq('coach_id', pair.coach).eq('trainee_id', pair.trainee)
+    .order('created_at', {ascending:true}).limit(300);
+  REAL.chat.loading = false;
+  if(error){ REAL.chat.error = errAr(error); if(!silent) render(); return; }
+  REAL.chat.error = '';
+  REAL.chat.messages = data || [];
+  REAL.chat.traineeId = pair.trainee;
+  try{ await REAL.sb.rpc('mark_chat_read', {p_coach: pair.coach, p_trainee: pair.trainee}); }catch(e){}
+  await loadChatUnread();
+  if(S.screen === 'chat'){
+    const inp = document.getElementById('chatInput');
+    const keep = inp ? inp.value : '';
+    render();
+    const next = document.getElementById('chatInput');
+    if(next && keep){ next.value = keep; }
+    const box = document.getElementById('chatMsgs');
+    if(box) box.scrollTop = box.scrollHeight;
+  }
+}
+function chatTime(iso){
+  try{
+    const d = new Date(iso);
+    return d.toLocaleDateString('ar-EG', {day:'numeric', month:'short'}) + ' • ' +
+      d.toLocaleTimeString('ar-EG', {hour:'numeric', minute:'2-digit'});
+  }catch(e){ return ''; }
+}
+function chatThreadHtml(otherName){
+  const me = REAL.profile.id;
+  const msgs = REAL.chat.messages;
+  let h = '<div id="chatMsgs" style="max-height:52vh;overflow-y:auto;padding:6px 2px;display:flex;flex-direction:column;gap:8px">';
+  if(REAL.chat.loading) h += '<p class="sub">جاري تحميل الرسايل…</p>';
+  else if(REAL.chat.error) h += '<div class="noteBox">الرسايل ما اتحملتش: ' + esc(REAL.chat.error) + '</div>';
+  else if(!msgs.length) h += '<p class="sub">لسه مفيش رسايل بينك وبين ' + esc(otherName) + '. ابعت أول رسالة تحت 👇</p>';
+  h += msgs.map(m => {
+    const mine = m.sender_id === me;
+    return '<div style="align-self:' + (mine ? 'flex-start' : 'flex-end') + ';max-width:82%;' +
+      'background:' + (mine ? 'linear-gradient(135deg,rgba(124,58,237,.85),rgba(76,29,149,.85))' : 'rgba(148,163,255,.14)') + ';' +
+      'border:1px solid rgba(196,181,253,.35);border-radius:16px;padding:9px 13px">' +
+      '<div style="white-space:pre-wrap;word-break:break-word;color:#fff">' + esc(m.body) + '</div>' +
+      '<div class="small" style="margin-top:4px;opacity:.75">' + chatTime(m.created_at) +
+      (mine ? (m.read_at ? ' • اتقرت ✓✓' : ' • وصلت ✓') : '') + '</div></div>';
+  }).join('') + '</div>';
+  h += '<div class="row" style="margin-top:12px;align-items:flex-end">' +
+    '<textarea class="inp" id="chatInput" rows="2" maxlength="2000" placeholder="اكتب رسالتك لـ' + esc(otherName) + '…" style="flex:1;min-width:180px"></textarea>' +
+    '<button class="btn pri" ' + A('chatSend') + '>ابعت</button></div>' +
+    '<p class="small" style="margin-top:8px">المحادثة دي خاصة بينك وبين ' + esc(otherName) + ' بس، ومحدش تاني يقدر يشوفها.</p>';
+  return h;
+}
+function vChatHtml(){
+  if(chatIsCoach()){
+    const sel = REAL.chat.traineeId && trainees.some(t => t.id === REAL.chat.traineeId)
+      ? REAL.chat.traineeId : (trainees[0] ? trainees[0].id : null);
+    if(sel && sel !== REAL.chat.traineeId && !REAL.chat.loading){
+      REAL.chat.traineeId = sel;
+      setTimeout(() => loadChatThread(sel), 0);
+    }
+    const t = trainees.find(x => x.id === sel);
+    let h = '<section class="card hero" style="margin-bottom:12px" id="chat-top"><h1>💬 الشات</h1>' +
+      '<p class="sub">محادثة خاصة مع كل متدرب مرتبط بيك. اختار المتدرب واكتب له، وهو يرد عليك من حسابه.</p></section>';
+    if(!trainees.length)
+      return h + '<section class="card"><p class="sub">لسه مفيش متدربين مرتبطين بيك. أول ما متدرب يرتبط بيك هتقدر تكلمه هنا.</p></section>';
+    h += '<section class="card" style="margin-bottom:12px"><h2>متدربينك</h2><div class="row" style="flex-wrap:wrap;gap:8px">' +
+      trainees.map(x => {
+        const un = REAL.chat.unreadBy[x.id] || 0;
+        return '<button class="chip ' + (x.id === sel ? 'on' : '') + '" ' + A('chatOpen', x.id) + '>' +
+          esc(x.name) + (un ? ' <span class="redDot" aria-label="' + un + ' رسالة جديدة">' + un + '</span>' : '') + '</button>';
+      }).join('') + '</div></section>';
+    if(t) h += '<section class="card" id="chat-thread"><h2 style="margin-top:0">محادثتك مع ' + esc(t.name) + '</h2>' +
+      chatThreadHtml(t.name) + '</section>';
+    return h;
+  }
+  const coachName = REAL.coach ? REAL.coach.display_name : 'مدربك';
+  if(REAL.coach && !REAL.chat.messages.length && !REAL.chat.loading && !REAL.chat.error)
+    setTimeout(() => loadChatThread(REAL.profile.id), 0);
+  return '<section class="card hero" style="margin-bottom:12px" id="chat-top"><h1>💬 كلم مدربك</h1>' +
+    '<p class="sub">محادثة خاصة بينك وبين ' + esc(coachName) + ' بس.</p></section>' +
+    '<section class="card" id="chat-thread"><h2 style="margin-top:0">' + esc(coachName) + '</h2>' +
+    (REAL.coach ? chatThreadHtml(coachName)
+      : '<p class="sub">لسه ما ارتبطتش بمدرب، فمفيش محادثة دلوقتي.</p>') + '</section>';
+}
+
+/* ----- nutrition builder (coach) ----- */
+function nutriEmptyDraft(){
+  return {cal:'', protein:'', carbs:'', fat:'', water:'', goal:'',
+    meals:[{name:'الفطار', items:''},{name:'الغدا', items:''},{name:'سناك', items:''},{name:'العشا', items:''}]};
+}
+function nutriDraftFromPlan(plan){
+  const d = nutriEmptyDraft();
+  if(!plan) return d;
+  d.cal = plan.cal || ''; d.protein = plan.protein || ''; d.carbs = plan.carbs || '';
+  d.fat = plan.fat || ''; d.water = plan.water || ''; d.goal = plan.goal || '';
+  if(Array.isArray(plan.mealsArr) && plan.mealsArr.length)
+    d.meals = plan.mealsArr.map(m => ({name: m.name || 'وجبة', items: m.items || ''}));
+  else if(plan.meals)
+    d.meals = String(plan.meals).split('\n').filter(Boolean).map(line => {
+      const i = line.indexOf(':');
+      return i > 0 ? {name: line.slice(0, i).trim(), items: line.slice(i + 1).trim()}
+                   : {name: 'وجبة', items: line.trim()};
+    });
+  return d;
+}
+function nutriEnsureDraft(t){
+  if(REAL.nutri.traineeId !== t.id || !REAL.nutri.draft){
+    REAL.nutri.traineeId = t.id;
+    REAL.nutri.draft = nutriDraftFromPlan(t.nutrition);
+    REAL.nutri.source = t.nutrition ? 'current' : null;
+  }
+  return REAL.nutri.draft;
+}
+function nutriField(label, id, val, ph){
+  return '<label class="f" style="flex:1;min-width:105px">' + label +
+    '<input class="inp" id="' + id + '" type="number" min="0" value="' + esc(val) +
+    '" placeholder="' + ph + '" ' + ACh('nutriNum', id) + '></label>';
+}
+function vNutritionHtml(){
+  if(!chatIsCoach())
+    return '<section class="card"><p class="sub">خطة تغذيتك في شاشة تمرين النهارده، قسم «تغذيتك».</p></section>';
+  const sel = REAL.nutri.traineeId && trainees.some(t => t.id === REAL.nutri.traineeId)
+    ? REAL.nutri.traineeId : (trainees[0] ? trainees[0].id : null);
+  let h = '<section class="card hero" style="margin-bottom:12px" id="nutri-top"><h1>🥗 التغذية</h1>' +
+    '<p class="sub">اعمل خطة أكل لمتدربك بنفسك، أو خلي الذكاء الاصطناعي يقترح خطة وانت توافق أو تعدّل أو ترفض — مفيش حاجة بتتبعت غير لما انت تعتمدها.</p></section>';
+  if(!trainees.length)
+    return h + '<section class="card"><p class="sub">لسه مفيش متدربين مرتبطين بيك. أول ما متدرب يرتبط بيك هتعمل له خطة أكل هنا.</p></section>';
+  const t = trainees.find(x => x.id === sel);
+  const d = nutriEnsureDraft(t);
+  h += '<section class="card" style="margin-bottom:12px"><h2>اختار المتدرب</h2><div class="row" style="flex-wrap:wrap;gap:8px">' +
+    trainees.map(x => '<button class="chip ' + (x.id === sel ? 'on' : '') + '" ' + A('nutriPick', x.id) + '>' +
+      esc(x.name) + (x.nutrition && x.nutrition.sent ? ' ✓' : '') + '</button>').join('') + '</div>' +
+    (t.nutrition && t.nutrition.sent
+      ? '<p class="small" style="margin-top:8px">الخطة الحالية المنشورة لـ' + esc(t.name) + ': ' +
+        esc(t.nutrition.cal) + ' سعرة • بروتين ' + esc(t.nutrition.protein) + 'جم. أي خطة جديدة تعتمدها هتحل محلها عنده.</p>'
+      : '<p class="small" style="margin-top:8px">لسه مفيش خطة تغذية منشورة لـ' + esc(t.name) + '.</p>') + '</section>';
+  h += '<section class="card" id="nutri-builder"><h2 style="margin-top:0">خطة أكل ' + esc(t.name) + '</h2>';
+  if(REAL.nutri.source === 'ai')
+    h += '<div class="noteBox" style="margin-bottom:12px"><b>دي اقتراح الذكاء الاصطناعي</b> — راجعها وعدّل أي حاجة فيها، وبعدين اعتمد وابعت، أو ارفضها واعمل خطتك بنفسك. لسه ما اتبعتش للمتدرب.</div>';
+  h += '<div class="row" style="flex-wrap:wrap;gap:10px">' +
+    nutriField('السعرات (سعرة/يوم)', 'nutriCal', d.cal, 'مثال 2200') +
+    nutriField('بروتين (جم)', 'nutriProtein', d.protein, 'مثال 160') +
+    nutriField('كارب (جم)', 'nutriCarbs', d.carbs, 'مثال 240') +
+    nutriField('دهون (جم)', 'nutriFat', d.fat, 'مثال 65') +
+    nutriField('مية (لتر)', 'nutriWater', d.water, 'مثال 2.5') + '</div>';
+  h += d.meals.map((m, i) =>
+    '<div style="margin-top:14px;border:1px solid rgba(196,181,253,.25);border-radius:14px;padding:12px">' +
+    '<div class="row"><input class="inp" id="nutriMealName' + i + '" value="' + esc(m.name) +
+    '" placeholder="اسم الوجبة" style="flex:1;min-width:140px" ' + ACh('nutriMealName', i) + '>' +
+    (d.meals.length > 1 ? '<button class="btn sm danger" ' + A('nutriDelMeal', i) + '>شيل الوجبة</button>' : '') + '</div>' +
+    '<textarea class="inp" id="nutriMealItems' + i + '" rows="3" style="margin-top:8px" ' +
+    'placeholder="الأصناف والكميات، كل صنف في سطر — مثال:&#10;صدر فراخ مشوي 200 جم&#10;رز مطبوخ كوباية ونص&#10;طبق سلطة كبير" ' +
+    ACh('nutriMealItems', i) + '>' + esc(m.items) + '</textarea></div>').join('');
+  h += '<div class="row" style="margin-top:14px;flex-wrap:wrap;gap:8px">' +
+    '<button class="btn" ' + A('nutriAddMeal') + '>+ زوّد وجبة</button>' +
+    '<button class="btn gold" ' + A('nutriAiSuggest') + '>✨ خلي الذكاء يقترح خطة</button>' +
+    (REAL.nutri.source === 'ai' ? '<button class="btn danger" ' + A('nutriRejectAi') + '>ارفض اقتراح الذكاء</button>' : '') +
+    '</div>' +
+    '<div class="row" style="margin-top:16px">' +
+    '<button class="btn pri" style="flex:1;min-width:200px" ' + A('nutriApproveSend') + '>✅ اعتمد الخطة وابعتها لـ' + esc(t.name.split(' ')[0]) + '</button></div>' +
+    '<p class="small" style="margin-top:8px">المتدرب هيشوف الخطة دي بس في حسابه، ومحدش غيره يقدر يشوفها.</p></section>';
+  return h;
+}
+function nutriReadDraft(){
+  const d = REAL.nutri.draft; if(!d) return null;
+  const num = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  d.cal = num('nutriCal'); d.protein = num('nutriProtein'); d.carbs = num('nutriCarbs');
+  d.fat = num('nutriFat'); d.water = num('nutriWater');
+  d.meals = d.meals.map((m, i) => ({
+    name: (document.getElementById('nutriMealName' + i) || {}).value || m.name,
+    items: (document.getElementById('nutriMealItems' + i) || {}).value || ''
+  }));
+  return d;
+}
+
+/* trainee nutrition card: structured meals when present */
+const _nutritionCardOrig = nutritionCard;
+nutritionCard = function(t){
+  const n = t && t.nutrition;
+  if(!n || !n.sent || !Array.isArray(n.mealsArr) || !n.mealsArr.length)
+    return _nutritionCardOrig(t);
+  const mealsHtml = n.mealsArr.map(m =>
+    '<div style="padding:8px 0;border-bottom:1px dashed rgba(196,181,253,.15)">' +
+    '<b style="color:#e9d5ff">' + esc(m.name) + '</b>' +
+    String(m.items || '').split('\n').filter(Boolean)
+      .map(line => '<p class="sub" style="margin:3px 0">• ' + esc(line) + '</p>').join('') + '</div>').join('');
+  return '<section class="card" style="margin-bottom:12px;border-color:rgba(251,191,36,.45)">' +
+    '<div class="row"><h2 style="margin:0">خطة تغذيتك النهارده</h2><span class="spacer"></span>' +
+    (n.goal ? '<span class="tag y">' + esc(n.goal) + '</span>' : '') + '</div>' +
+    '<div class="row" style="margin:12px 0;flex-wrap:wrap;gap:6px">' +
+    (n.cal ? '<span class="tag g" style="font-size:13px;padding:7px 14px">' + esc(n.cal) + ' سعرة</span>' : '') +
+    (n.protein ? '<span class="tag">بروتين ' + esc(n.protein) + 'جم</span>' : '') +
+    (n.carbs ? '<span class="tag c">كارب ' + esc(n.carbs) + 'جم</span>' : '') +
+    (n.fat ? '<span class="tag y">دهون ' + esc(n.fat) + 'جم</span>' : '') +
+    (n.water ? '<span class="tag">مية ' + esc(n.water) + ' لتر</span>' : '') + '</div>' +
+    mealsHtml +
+    '<h3 style="margin-top:14px">التزمت النهارده؟</h3><div class="row">' +
+    [['التزمت بالكامل',3],['جزئيًا',1],['لا، يوم بايظ',-2]].map(a =>
+      '<button class="chip ' + (t.nutriToday === a[0] ? 'on' : '') + '" ' + A('nutriCheck', t.id, a[0], a[1]) + '>' + a[0] + '</button>').join('') + '</div>' +
+    '<label class="f" style="margin-top:12px">سجل وزنك النهارده (كجم)</label><div class="row">' +
+    '<input class="inp" id="wLog" type="number" step="0.1" placeholder="' + esc(t.ai && t.ai.weight || '') + '" style="flex:1;min-width:140px">' +
+    '<button class="btn pri" ' + A('logWeight', t.id) + '>سجل الوزن</button></div>' +
+    (t.weightLog && t.weightLog.length ? '<p class="small" style="margin-top:8px">آخر أوزان مسجلة: ' + t.weightLog.slice(0,5).join(' ← ') + ' كجم</p>' : '') +
+    '</section>';
+};
+
+Object.assign(ACTIONS, {
+  chatOpen: async (el, traineeId) => {
+    REAL.chat.traineeId = traineeId; REAL.chat.messages = []; render();
+    await loadChatThread(traineeId);
+  },
+  chatSend: async () => {
+    const inp = document.getElementById('chatInput');
+    const body = inp ? inp.value.trim() : '';
+    if(!body){ toast('اكتب الرسالة الأول'); return; }
+    const pair = chatPair(REAL.chat.traineeId);
+    if(!pair){ toast('مفيش محادثة مفتوحة دلوقتي'); return; }
+    const {data, error} = await REAL.sb.from('chat_messages')
+      .insert({coach_id: pair.coach, trainee_id: pair.trainee, sender_id: REAL.profile.id, body})
+      .select('*').single();
+    if(error) throw new Error('الرسالة ما اتبعتتش — ' + errAr(error));
+    if(inp) inp.value = '';
+    REAL.chat.messages.push(data);
+    render();
+    const box = document.getElementById('chatMsgs');
+    if(box) box.scrollTop = box.scrollHeight;
+  },
+  nutriPick: (el, traineeId) => {
+    nutriReadDraft();
+    REAL.nutri.traineeId = traineeId; REAL.nutri.draft = null; REAL.nutri.source = null;
+    render();
+  },
+  nutriNum: () => { nutriReadDraft(); },
+  nutriMealName: () => { nutriReadDraft(); },
+  nutriMealItems: () => { nutriReadDraft(); },
+  nutriAddMeal: () => {
+    const d = nutriReadDraft(); if(!d) return;
+    d.meals.push({name: 'وجبة ' + (d.meals.length + 1), items: ''}); render();
+  },
+  nutriDelMeal: (el, i) => {
+    const d = nutriReadDraft(); if(!d) return;
+    d.meals.splice(i, 1); render();
+  },
+  nutriAiSuggest: () => {
+    const t = trainees.find(x => x.id === REAL.nutri.traineeId);
+    if(!t){ toast('اختار متدرب الأول'); return; }
+    try{
+      const c = aiCalc(t), m = aiMeals(t, c);
+      REAL.nutri.draft = {
+        cal: c.cal, protein: c.protein, carbs: c.carbs, fat: c.fat, water: c.water,
+        goal: (t.ai && t.ai.goal) || '',
+        meals: m.meals.map(line => {
+          const i = line.indexOf(':');
+          return i > 0 ? {name: line.slice(0, i).trim(), items: line.slice(i + 1).trim()}
+                       : {name: 'وجبة', items: line};
+        })
+      };
+      REAL.nutri.source = 'ai';
+      render();
+      toast('الذكاء اقترح خطة — راجعها وعدّلها، ومش هتتبعت غير لما تعتمدها');
+    }catch(e){
+      toast('اقتراح الذكاء محتاج بيانات المتدرب (وزن وطول وهدف) — كمّل تقييمه الأول أو اعمل الخطة بنفسك');
+    }
+  },
+  nutriRejectAi: () => {
+    const t = trainees.find(x => x.id === REAL.nutri.traineeId);
+    REAL.nutri.draft = nutriDraftFromPlan(t ? t.nutrition : null);
+    REAL.nutri.source = t && t.nutrition ? 'current' : null;
+    render();
+    toast('اترفض اقتراح الذكاء — اعمل خطتك بنفسك');
+  },
+  nutriApproveSend: async () => {
+    const t = trainees.find(x => x.id === REAL.nutri.traineeId);
+    const d = nutriReadDraft();
+    if(!t || !d){ toast('اختار متدرب الأول'); return; }
+    const meals = d.meals
+      .map(m => ({name: String(m.name || 'وجبة').trim(), items: String(m.items || '').trim()}))
+      .filter(m => m.items);
+    if(!meals.length){ toast('اكتب وجبة واحدة على الأقل بأصنافها قبل ما تبعت'); return; }
+    const plan = {
+      cal: Number(d.cal) || null, protein: Number(d.protein) || null,
+      carbs: Number(d.carbs) || null, fat: Number(d.fat) || null,
+      water: d.water || null, goal: d.goal || (t.ai && t.ai.goal) || '',
+      mealsArr: meals,
+      meals: meals.map(m => m.name + ': ' + m.items.replace(/\n+/g, '، ')).join('\n'),
+      approved: true, sent: true
+    };
+    const {error} = await REAL.sb.from('nutrition_plans').insert({
+      coach_id: REAL.profile.id, trainee_id: t.id, title: 'خطة تغذية',
+      plan, status: 'published', published_at: new Date().toISOString()});
+    if(error) throw new Error('خطة التغذية ما اتبعتتش — ' + errAr(error));
+    t.nutrition = plan;
+    REAL.nutri.source = 'current';
+    render();
+    toast('اتعمدت واتبعتت خطة التغذية لـ' + t.name + ' ✓ هيشوفها في حسابه');
+  }
+});
+
+/* light polling: unread badge + open thread refresh */
+setInterval(() => {
+  if(!S.account || !REAL.profile) return;
+  loadChatUnread();
+  if(S.screen === 'chat' && REAL.chat.traineeId) loadChatThread(REAL.chat.traineeId, true);
+}, 30000);
+
 /* ---------- master screen routing ---------- */
 const _renderReal = render;
 render = function(){
+  if(S.account && S.screen === 'chat'){
+    renderRail();
+    document.getElementById('app').innerHTML = pilotBanner() + vChatHtml();
+    return;
+  }
+  if(S.account && S.screen === 'nutrition'){
+    renderRail();
+    document.getElementById('app').innerHTML = pilotBanner() + vNutritionHtml();
+    return;
+  }
   if(S.account && S.screen === 'followup'){
     renderRail();
     const app = document.getElementById('app');
