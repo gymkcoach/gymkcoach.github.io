@@ -251,7 +251,7 @@ body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .dayPrev h4{margin:0 0 5px;font-size:13.5px}
 .dayPrev p{font-size:12.5px;line-height:1.8;color:var(--mut)}
 .customCard{border-style:dashed;border-color:rgba(34,211,238,.5);background:linear-gradient(160deg,rgba(34,211,238,.08),rgba(139,92,246,.08))}
-/* البريف السريع للعميل */
+/* ملخص الجدول للعميل */
 .briefHead{background:linear-gradient(135deg,rgba(251,191,36,.16),rgba(139,92,246,.20));border:1px solid rgba(251,191,36,.4);border-radius:18px;padding:14px}
 .briefStats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
 @media(min-width:620px){.briefStats{grid-template-columns:repeat(4,1fr)}}
@@ -282,7 +282,7 @@ body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .filterGroup>.f{font-size:13px;color:#fff;margin-bottom:7px}
 section[id],div[id].anchor{scroll-margin-top:88px}
 .screen{display:none}.screen.on{display:block;animation:fade .25s ease}
-/* تجربة الحسابات: بوابة دخول المدرب/المتدرب ورحلة التجربة */
+/* تجربة الحسابات: بوابة دخول المدرب/المتدرب وخطوات التجربة */
 body.auth-mode{padding-right:0}
 body.auth-mode .rail{display:none}
 .authWrap{max-width:1020px;margin:0 auto;padding:8px 0 22px}
@@ -750,16 +750,16 @@ details.legacyInvite[open]>summary::after{transform:rotate(180deg)}
 <aside class="rail" id="sideRail" aria-label="أقسام التطبيق"></aside>
 <div id="sidePanelWrap"></div>
 <div class="wrap">
- <div class="pickerError" id="pickerError" role="alert" hidden><b>قائمة التمارين ما فتحتش</b><p id="pickerErrorText">حصلت مشكلة أثناء فتح المكتبة. دوس إعادة المحاولة، ولو ظهرت الرسالة دي تاني ابعت سكرين شوت وهي باينة.</p><button type="button" class="btn pri sm" onclick="return window.gymkRetryPicker(event)">إعادة المحاولة</button></div>
- <div class="pickerError" id="actionError" role="alert" hidden><b id="actionErrorTitle">الزرار ما كملش</b><p id="actionErrorText">حصلت مشكلة أثناء تنفيذ الزرار. ابعت سكرين شوت وهي باينة.</p><button type="button" class="btn pri sm" onclick="document.getElementById('actionError').hidden=true">تمام، فهمت</button></div>
- <main id="app"><p class="sub" style="text-align:center;padding:44px 0">جاري تحميل لوحة المدرب…</p></main>
+ <div class="pickerError" id="pickerError" role="alert" hidden><b>قائمة التمارين ما فتحتش</b><p id="pickerErrorText">المكتبة ما فتحتش. دوس إعادة المحاولة، ولو ظهرت تاني ابعت سكرين شوت.</p><button type="button" class="btn pri sm" onclick="return window.gymkRetryPicker(event)">إعادة المحاولة</button></div>
+ <div class="pickerError" id="actionError" role="alert" hidden><b id="actionErrorTitle">الزرار ما كملش</b><p id="actionErrorText">الزرار ما كملش. ابعت سكرين شوت وهي باينة.</p><button type="button" class="btn pri sm" onclick="document.getElementById('actionError').hidden=true">تمام، فهمت</button></div>
+ <main id="app"><p class="sub" style="text-align:center;padding:44px 0">بيفتح حسابك…</p></main>
  <footer class="appFooter">© 2026 Eslam Himeda — GYMK Coach. جميع الحقوق محفوظة</footer>
 </div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
 <section class="installBanner" id="installBanner" aria-label="تثبيت GYMK Coach">
- <h2>ثبّت GYMK Coach على موبايلك</h2>
- <p id="installHelp">نفس التطبيق ونفس الأيقونة للماستر والمدرب والمتدرب. بعد التثبيت افتح الأيقونة وادخل بحسابك: الماستر والمدرب من «دخول المدرب»، والمتدرب باسم المستخدم وكلمة السر اللي الكوتش عملهم له.</p>
+ <h2>ثبّت التطبيق</h2>
+ <p id="installHelp">أيقونة واحدة للكل. بعد التثبيت افتحها وادخل بحسابك.</p>
  <div class="row">
   <button type="button" class="btn pri" id="installAppBtn">ثبّت التطبيق</button>
   <button type="button" class="btn ghost" id="installDismissBtn">مش دلوقتي</button>
@@ -1059,7 +1059,7 @@ let trainees=[]; /* real clients loaded from Supabase */
 let S={customExercises:[],customSetupNeeded:false,customLoadError:'',mode:'coach',screen:'dash',builder:mkProg('برنامج جديد — من اختيار المدرب','بناء عضل',6,[{name:'يوم من اختياري 1',items:[]},{name:'يوم من اختياري 2',items:[]},{name:'يوم من اختياري 3',items:[]}]),bDay:0,templates:clone(TEMPLATES),builderFor:null,drafts:{},
  libQ:'',libMuscle:'الكل',libSub:'الكل',libEquip:'الكل',libLevel:'الكل',libLimit:36,
  myLibQ:'',myLibSection:'الكل',
- selTrainee:null,detailTrainee:null,assignSel:[],assignMsg:'أهلًا! ده برنامجك الجديد، ركّز على الشكل الصح وزوّد الوزن بالتدريج. أي وجع غير طبيعي كلمني على طول.',
+ selTrainee:null,detailTrainee:null,assignSel:[],assignMsg:'أهلًا! ده برنامجك الجديد. ركّز على الشكل الصح، وأي وجع غريب كلمني.',
  assignDate:new Date().toISOString().slice(0,10),assignWeeks:6,inviteCode:'',briefClient:null,
  traineeLogs:{}, /* {traineeId:{itemUid:{sets:[{w,r,done}],done:bool}}} */
  session:{rpe:7,fatigue:5,painLevel:0,painPlace:'',soreness:0,energy:'',mood:'',sleep:'',note:'',pain:''},traineeDayIdx:0,dayCompleted:{},checkins:0,
@@ -1078,7 +1078,7 @@ function AIn(name){return actAttr('input',name,[].slice.call(arguments,1))}
 function ACh(name){return actAttr('change',name,[].slice.call(arguments,1))}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
 function initials(n){return n.split(' ').map(w=>w[0]).slice(0,2).join('')}
-/* ===== واتساب: الرقم اللي كل واحد دخل بيه هو رقم الواتساب بتاعه ===== */
+/* ===== واتساب: الرقم اللي كل واحد دخل بيه هو رقم الواتساب ===== */
 function waNum(raw){
  let d=String(raw||'').replace(/[^0-9]/g,'');
  if(d.indexOf('00')===0)d=d.slice(2);
@@ -1094,16 +1094,16 @@ function coachWa(){return S.coachProfile.whatsapp||S.coachProfile.contact||''}
 function waPromptBtn(label,msg){return '<button class="btn wa" '+A('waMissing',msg)+'>'+label+'</button>'}
 function videoHtml(e){
  if(e.custom){
-  if(e.videoPath)return '<div id="customVideoBox"><div class="noteBox"><b>فيديو المدرب الخاص</b> — جاري تجهيز رابط آمن للتشغيل…</div></div><p class="small" style="margin-top:8px">الفيديو ده خاص، وبيظهر بس للمدرب صاحبه والمتدرب اللي وصله التمرين في برنامجه أو مشاركة مباشرة.</p>';
-  return '<div class="noteBox"><b>تمرين خاص بالمدرب</b> — لسه مفيش فيديو مرفق، والتعليمات المكتوبة تحت هي الشرح.</div>'}
+  if(e.videoPath)return '<div id="customVideoBox"><div class="noteBox"><b>فيديو المدرب الخاص</b> — بيجهّز الفيديو…</div></div><p class="small" style="margin-top:8px">الفيديو خاص بيك وبالمتدرب اللي بعته له بس.</p>';
+  return '<div class="noteBox"><b>تمرين خاص بالمدرب</b> — لسه مفيش فيديو — الشرح مكتوب تحت.</div>'}
  if(e.vid){
   return '<div class="vidBox"><iframe src="https://www.youtube-nocookie.com/embed/'+e.vid+'?rel=0" title="فيديو شرح '+esc(e.name)+'" loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>'+
   '<div class="row" style="margin-top:10px">'+
-  '<a class="btn sm" href="https://www.youtube.com/watch?v='+e.vid+'" target="_blank" rel="noopener">▶ افتح الفيديو على يوتيوب</a>'+
-  (e.ig?'<a class="btn sm" href="https://www.instagram.com/reel/'+e.ig+'/" target="_blank" rel="noopener">ريل الشرح على إنستجرام</a>':'')+
-  '<span class="small">فيديو الشرح من مكتبة GYMK</span></div>'}
- return '<div class="noteBox"><b>لسه مفيش فيديو شرح للتمرين ده</b> في مكتبة GYMK، ومش هنحط فيديو تمرين تاني مكانه. الشرح المكتوب تحت خطوة بخطوة، ولو عايز تشوف الأداء دلوقتي: '+
- '<a href="https://www.youtube.com/results?search_query='+encodeURIComponent(e.en+' proper form')+'" target="_blank" rel="noopener" style="color:#a7f3d0;font-weight:800">▶ شاهد شرح الحركة على يوتيوب</a></div>'}
+  '<a class="btn sm" href="https://www.youtube.com/watch?v='+e.vid+'" target="_blank" rel="noopener">▶ الفيديو على يوتيوب</a>'+
+  (e.ig?'<a class="btn sm" href="https://www.instagram.com/reel/'+e.ig+'/" target="_blank" rel="noopener">الريل على إنستجرام</a>':'')+
+  '<span class="small">فيديو الشرح</span></div>'}
+ return '<div class="noteBox"><b>لسه مفيش فيديو للتمرين ده</b> ، ومش هنحط فيديو تمرين تاني مكانه. الشرح مكتوب تحت، أو شوفه هنا: '+
+ '<a href="https://www.youtube.com/results?search_query='+encodeURIComponent(e.en+' proper form')+'" target="_blank" rel="noopener" style="color:#a7f3d0;font-weight:800">▶ شوف الحركة على يوتيوب</a></div>'}
 function glyph(muscle,size){size=size||30;const paths={
  'صدر':'M8 22 Q24 10 40 22 L40 34 Q24 26 8 34 Z','ظهر':'M24 6 L38 14 L34 42 L24 36 L14 42 L10 14 Z',
  'رجلين':'M16 6 L22 6 L20 26 L24 42 L18 42 L14 26 Z M28 6 L34 6 L36 26 L32 42 L26 42 L30 26 Z',
@@ -1157,92 +1157,92 @@ function railSections(){return S.mode==='coach'
    {key:'assess',icon:'assess',label:'عميل جديد'},
    {key:'trainees',icon:'users',label:'المتدربين'},{key:'lib',icon:'lib',label:'المكتبة'},
    {key:'mylib',icon:'mylib',label:'مكتبتي الخاصة'},
-   {key:'builder',icon:'builder',label:'المنشئ'},{key:'ai',icon:'ai',label:'المساعد الذكي'},
+   {key:'builder',icon:'builder',label:'اعمل جدول'},{key:'ai',icon:'ai',label:'المساعد'},
    {key:'assign',icon:'assign',label:'الإرسال'}])
  :[{key:'trainee',icon:'flame',label:'تمرين النهارده'},{key:'followup',icon:'chart',label:'المتابعة'},{key:'chat',icon:'chat',label:'الشات'},{key:'lib',icon:'lib',label:'المكتبة'}]}
 function railActive(key){if(key==='trainees')return S.screen==='tdetail';return S.screen===key}
 function ch(label,hint,act,pri,muscle){return {label:label,hint:hint,act:act,pri:!!pri,muscle:muscle||null}}
 /* اختيارات كل قسم — اللي بتظهر في الشريط اللي جنب الريل */
 function railPanel(key){
- if(key==='chat')return {icon:'chat',title:'الشات',desc:S.mode==='coach'?'محادثة خاصة مع كل متدرب مرتبط بيك':'محادثة خاصة بينك وبين مدربك بس',choices:[
+ if(key==='chat')return {icon:'chat',title:'الشات',desc:S.mode==='coach'?'كلام خاص مع متدربينك':'كلام خاص مع مدربك بس',choices:[
   ch('افتح الشات','',A('railGo','chat','chat-top'),1)]};
- if(key==='nutrition')return {icon:'food',title:'التغذية',desc:'خطة أكل لكل متدرب — انت تعتمد وتبعت',choices:[
-  ch('افتح التغذية','اعمل خطة بنفسك أو خلي الذكاء يقترح',A('railGo','nutrition','nutri-top'),1)]};
- if(key==='dash')return {icon:'home',title:'الرئيسية',desc:'نظرة سريعة على شغلك ومتدربينك',choices:[
+ if(key==='nutrition')return {icon:'food',title:'التغذية',desc:'انت تعتمد وتبعت',choices:[
+  ch('افتح التغذية','اعملها بنفسك أو خلي المساعد يقترح',A('railGo','nutrition','nutri-top'),1)]};
+ if(key==='dash')return {icon:'home',title:'الرئيسية',desc:'شغلك ومتدربينك',choices:[
   ch('افتح الرئيسية','',A('railGo','dash',''),1),
-  ch('افتح قسم المتابعة','Pipeline وتنبيهات وشارتات في خانة لوحدها',A('railGo','followup','followup-top')),
-  ch('متدربينك','متابعة وتفاصيل كل متدرب',A('railGo','dash','dash-trainees')),
-  ch('اعمل دعوة لمتدرب','كود واتساب، أو حساب بكلمة سر مؤقتة',A('railGo','dash','dash-invite'))]};
- if(key==='master')return {icon:'coach',title:'إدارة المدربين',desc:'موافقة الماستر على حسابات وأجهزة المدربين',choices:[
+  ch('المتابعة','تنبيهات وأرقام متدربينك',A('railGo','followup','followup-top')),
+  ch('متدربينك','تفاصيل كل متدرب',A('railGo','dash','dash-trainees')),
+  ch('اعمل دعوة لمتدرب','كود واتساب أو حساب جاهز',A('railGo','dash','dash-invite'))]};
+ if(key==='master')return {icon:'coach',title:'إدارة المدربين',desc:'طلبات المدربين وأجهزتهم',choices:[
   ch('افتح إدارة المدربين','',A('railGo','master',''),1),
-  ch('متابعة المدربين','Pipeline وطلبات وأجهزة في قسم المتابعة',A('railGo','followup','master-pipeline')),
-  ch('اعمل كود دعوة لمدرب','كود مرة واحدة يتبعت واتساب',A('railGo','master','master-invite')),
-  ch('طلبات حسابات المدربين','حساب جديد + جهازه الأول',A('railGo','master','master-pending')),
+  ch('المدربين والطلبات','طلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline')),
+  ch('اعمل كود دعوة لمدرب','كود مرة واحدة',A('railGo','master','master-invite')),
+  ch('طلبات حسابات جديدة','حساب جديد وجهازه',A('railGo','master','master-pending')),
   ch('طلبات أجهزة المدربين','بديل للقديم أو جهاز إضافي',A('railGo','master','master-devices')),
-  ch('كل المدربين','الحالة والأجهزة وحد الأجهزة',A('railGo','master','master-coaches'))]};
+  ch('كل المدربين','الحالة والأجهزة',A('railGo','master','master-coaches'))]};
  if(key==='followup'){
-  if(S.mode==='coach'&&S.account&&S.account.isMaster)return {icon:'chart',title:'المتابعة',desc:'خانة مستقلة لمتابعة المدربين ومتدربينك والشارتات',choices:[
-   ch('متابعة المدربين والطلبات','Pipeline المدربين وطلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline'),1),
-   ch('Pipeline متدربينك','جدد وشغال ومحتاج متابعة ومتأخر',A('railGo','followup','dash-pipeline')),
-   ch('تنبيهات متدربينك','غير منتظم وcheck-in وجهاز ووزن ثابت',A('railGo','followup','dash-alerts')),
-   ch('اشتراكات المدربين والمتدربين','تحديد وتجديد وقفل المنتهي أو الموقوف',A('railGo','followup','master-subscriptions')),
-   ch('شارتات متدربينك','التزام وحجم تدريب ووزن وسعرات',A('railGo','followup','dash-charts'))]};
-  if(S.mode==='coach')return {icon:'chart',title:'المتابعة',desc:'خانة مستقلة لمتابعة متدربينك والشارتات والتنبيهات',choices:[
+  if(S.mode==='coach'&&S.account&&S.account.isMaster)return {icon:'chart',title:'المتابعة',desc:'المدربين ومتدربينك في مكان واحد',choices:[
+   ch('المدربين والطلبات والطلبات','طلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline'),1),
+   ch('متدربينك حسب الحالة','جدد، شغال، محتاج متابعة، متأخر',A('railGo','followup','dash-pipeline')),
+   ch('تنبيهات','غير منتظم، متابعة، جهاز، وزن ثابت',A('railGo','followup','dash-alerts')),
+   ch('الاشتراكات','تجديد، وقفل المنتهي أو الموقوف',A('railGo','followup','master-subscriptions')),
+   ch('تقدم متدربينك','التزام وتمرين ووزن وأكل',A('railGo','followup','dash-charts'))]};
+  if(S.mode==='coach')return {icon:'chart',title:'المتابعة',desc:'متدربينك وتنبيهاتهم',choices:[
    ch('افتح المتابعة','',A('railGo','followup','followup-top'),1),
-   ch('Pipeline المتدربين','جدد وشغال ومحتاج متابعة ومتأخر',A('railGo','followup','dash-pipeline')),
-   ch('تنبيهات المتابعة','غير منتظم وcheck-in وجهاز ووزن ثابت',A('railGo','followup','dash-alerts')),
-   ch('الاشتراكات','تحديد وتجديد وقفل المنتهي أو الموقوف',A('railGo','followup','dash-subscriptions')),
-   ch('الشارتات','التزام وحجم تدريب ووزن وسعرات',A('railGo','followup','dash-charts'))]};
-  return {icon:'chart',title:'المتابعة',desc:'خانة مستقلة لتقدمك وشارتاتك ومتابعة الكوتش',choices:[
-   ch('افتح متابعتك','إنجاز الأسبوع والاستمرارية والوزن',A('railGo','followup','tr-glassy'),1),
-   ch('اشتراكك','المتبقي وتاريخ النهاية وحالة القفل',A('railGo','followup','tr-subscription')),
-   ch('شارتات تقدمك','تمرين وحجم تدريب ووزن وسعرات',A('railGo','followup','tr-charts')),
-   ch('تغذيتك','سعرات وماكروز وتسجيل الوزن',A('railGo','trainee','tr-food')),
-   ch('تمرين النهارده','ارجع لجدولك وتسجيل مجموعاتك',A('railGo','trainee','tr-ex'))]};
+   ch('المتدربين حسب الحالة','جدد، شغال، محتاج متابعة، متأخر',A('railGo','followup','dash-pipeline')),
+   ch('تنبيهات','غير منتظم، متابعة، جهاز، وزن ثابت',A('railGo','followup','dash-alerts')),
+   ch('الاشتراكات','تجديد، وقفل المنتهي أو الموقوف',A('railGo','followup','dash-subscriptions')),
+   ch('أرقام التقدم','التزام وتمرين ووزن وأكل',A('railGo','followup','dash-charts'))]};
+  return {icon:'chart',title:'المتابعة',desc:'تقدمك ومتابعة مدربك',choices:[
+   ch('افتح متابعتك','أسبوعك ووزنك',A('railGo','followup','tr-glassy'),1),
+   ch('اشتراكك','المتبقي وحالة القفل',A('railGo','followup','tr-subscription')),
+   ch('تقدمك بالأرقام','تمرين ووزن وأكل',A('railGo','followup','tr-charts')),
+   ch('تغذيتك','أكلك ووزنك',A('railGo','trainee','tr-food')),
+   ch('تمرين النهارده','جدولك ومجموعاتك',A('railGo','trainee','tr-ex'))]};
  }
- if(key==='assess')return {icon:'assess',title:'تقييم عميل جديد',desc:'أول خطوة مع أي عميل: وزن وطول وعمر',choices:[
+ if(key==='assess')return {icon:'assess',title:'عميل جديد',desc:'وزن وطول وعمر العميل',choices:[
   ch('ابدأ التقييم','',A('railGo','assess','as-basic'),1),
-  ch('نمط حياته وخبرته','نشاط وخطوات وأيام تمرين وإصابات',A('railGo','assess','as-life')),
-  ch('حكم المساعد الذكي','الهدف الصح والسعرات والتقسيمة',A('railGo','assess','as-verdict')),
-  ch('الاعتماد والإضافة','ضيفه كمتدرب وابدأ خطته',A('railGo','assess','as-approve'))]};
- if(key==='trainees')return {icon:'users',title:'المتدربين',desc:trainees.length+' متدرب — اختار واحد للمتابعة',choices:
+  ch('حياته وخبرته','نشاط وأيام تمرين وإصابات',A('railGo','assess','as-life')),
+  ch('رأي المساعد','الهدف والأكل والتقسيمة',A('railGo','assess','as-verdict')),
+  ch('الخطوة الجاية','دعوة أو حساب أو جدول',A('railGo','assess','as-approve'))]};
+ if(key==='trainees')return {icon:'users',title:'المتدربين',desc:trainees.length+' متدرب — اختار واحد',choices:
   [ch('كل المتدربين','',A('railGo','dash','dash-trainees'),1)].concat(
    trainees.map(t=>{const a=window.GYMK_TRAINEE_ALERT?window.GYMK_TRAINEE_ALERT(t.id):null;return ch((a&&a.count?'<span class="redDot small" aria-hidden="true"></span>':'')+esc(t.name),(a&&a.irregularity.irregular?'غير منتظم: '+a.irregularity.reasons.join(' • '):(t.goal||'هدف غير محدد')+' • التزام '+(t.adherence||0)+'٪ • '+((t.program&&t.program.name)||'لسه من غير جدول')),A('railTrainee',t.id))}))};
  if(key==='mylib'){const mine=myCustomExercises();const secs=customSectionNames();
   const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
-  return {icon:'mylib',title:'مكتبتي الخاصة',desc:mine.length+' تمرين خاص بيك — أقسامك انت بس، مش ظاهرة لأي مدرب تاني',choices:
-  [ch('افتح مكتبتي الخاصة',mine.length+' تمرين في '+secs.length+' قسم',A('railMyLib','الكل'),1),
-   ch('+ اعمل قسم خاص جديد','اسم حر زي كالستنيكس، وحط تحته تمارينك بالفيديو',A('newCustomSection')),
-   ch('+ اعمل تمرين من الصفر','اسم وتعليمات وفيديو من عندك',A('openCustomExercise','','mylib'))].concat(
+  return {icon:'mylib',title:'مكتبتي الخاصة',desc:mine.length+' تمرين خاص بيك — مش ظاهر لأي مدرب تاني',choices:
+  [ch('افتحها',mine.length+' تمرين، '+secs.length+' قسم',A('railMyLib','الكل'),1),
+   ch('+ قسم جديد','اسم من عندك، زي كالستنيكس',A('newCustomSection')),
+   ch('+ تمرين جديد','اسم وشرح وفيديو',A('openCustomExercise','','mylib'))].concat(
    secs.map(m=>ch(m,(counts[m]||0)+' تمرين خاص'+(MUSCLES.includes(m)?'':' — قسمك الخاص'),A('railMyLib',m),0,m)))};}
  if(key==='lib'){const all=pickerExercises();const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
-  return {icon:'lib',title:'مكتبة التمارين',desc:all.length+' تمرين — اختار العضلة على طول',choices:
-  [ch('كل التمارين',all.length+' تمرين مشروح خطوة بخطوة',A('railLib','الكل'),1)].concat(
+  return {icon:'lib',title:'المكتبة',desc:all.length+' تمرين — اختار العضلة',choices:
+  [ch('كل التمارين',all.length+' تمرين بشرح وفيديو',A('railLib','الكل'),1)].concat(
    allMuscleNames().slice(1).map(m=>ch(m,(counts[m]||0)+' تمرين'+(MUSCLES.includes(m)?' — '+(SUBS[m]||[]).join('، '):' — من مكتبتك الخاصة'),A('railLib',m),0,m)))};}
- if(key==='builder')return {icon:'builder',title:'منشئ البرامج',desc:'جدول كل عميل باختيارك انت — فاضي لحد ما تعمله',choices:[
-  ch('افتح المنشئ','',A('railGo','builder','b-start'),1),
-  ch('بيانات البرنامج','الاسم والهدف والمدة وعدد الأيام',A('railGo','builder','b-info')),
-  ch('أيام البرنامج','اختار اليوم اللي هتعدّله',A('railGo','builder','b-days')),
-  ch('تمارين اليوم','مجموعات وعدات وراحة وبدائل',A('railGo','builder','b-items')),
-  ch('الحفظ والبريف والإرسال','راجع البريف وابعت',A('railGo','builder','b-send'))]};
- if(key==='ai'){const has=trainees.length>0;return {icon:'ai',title:'المساعد الذكي',desc:has?'بيقترح وانت صاحب القرار':'قيّم عميل جديد هنا حتى قبل ما يبقى عنده حساب',choices:[
-  ch('افتح المساعد',has?'':'تقييم عميل جديد من غير حساب',A('railGo','ai','ai-data'),1),
-  ch('السعرات والوجبات','التحليل والأكل المقترح',A('railGo','ai','ai-analysis')),
-  ch('اقتراحات التمرين','كذا تقسيمة أسبوعية وانت تختار',A('railGo','ai','ai-training')),
-  ch('اسأل المساعد','أسئلة جاهزة أو سؤالك انت',A('railGo','ai','ai-ask')),
-  ch('تشيك-إن أسبوعي','نتيجة الأسبوع وتعديل الخطة',A('railGo','ai','ai-check'))]};}
- if(key==='assign')return {icon:'assign',title:'الإرسال والدعوات',desc:'راجع بريف الجدول اللي عملته وابعه للعميل',choices:[
-  ch('مين هيستلم؟','اختار عميل أو أكتر',A('railGo','assign','as-who'),1),
-  ch('تفاصيل الإرسال','تاريخ البداية والمدة ورسالتك',A('railGo','assign','as-details')),
-  ch('البريف السريع','ملخص الجدول اللي هيوصل للعميل',A('railGo','assign','as-brief')),
-  ch('متدرب جديد','اعمل دعوة واتساب أو حساب باسم مستخدم',A('railGo','assign','as-new'))]};
- return {icon:'flame',title:'تمرين النهارده',desc:'يومك كله من هنا',choices:[
-  ch('افتح قسم المتابعة','إنجاز ووزن وسعرات واستمرارية',A('railGo','followup','tr-glassy'),1),
-  ch('أسبوعك وتمرين النهارده','',A('railGo','trainee','tr-week')),
-  ch('بريف برنامجك','جدولك كله في نظرة سريعة',A('railGo','trainee','tr-brief')),
-  ch('تغذيتك','سعرات ووجبات والتزام ووزن',A('railGo','trainee','tr-food')),
-  ch('تمارين النهارده','سجل الوزن والعدات لكل مجموعة',A('railGo','trainee','tr-ex')),
-  ch('إنهاء اليوم','صعوبة الجلسة وأي ملحوظة',A('railGo','trainee','tr-finish'))]};
+ if(key==='builder')return {icon:'builder',title:'اعمل جدول',desc:'انت تختار كل تمرين',choices:[
+  ch('ابدأ جدول','',A('railGo','builder','b-start'),1),
+  ch('بيانات الجدول','الاسم والهدف والمدة',A('railGo','builder','b-info')),
+  ch('الأيام','اختار يوم تعدّله',A('railGo','builder','b-days')),
+  ch('تمارين اليوم','مجموعات وعدات وراحة',A('railGo','builder','b-items')),
+  ch('المراجعة والإرسال','راجع الملخص وابعت',A('railGo','builder','b-send'))]};
+ if(key==='ai'){const has=trainees.length>0;return {icon:'ai',title:'المساعد',desc:has?'بيقترح، وانت تقرر':'قيّم عميل جديد من غير حساب',choices:[
+  ch('افتح المساعد',has?'':'عميل جديد من غير حساب',A('railGo','ai','ai-data'),1),
+  ch('الأكل','سعرات ووجبات مقترحة',A('railGo','ai','ai-analysis')),
+  ch('اقتراحات التمرين','تقسيمات مقترحة، وانت تختار',A('railGo','ai','ai-training')),
+  ch('اسأل المساعد','اسأل على طول',A('railGo','ai','ai-ask')),
+  ch('متابعة الأسبوع','نتيجة الأسبوع والتعديل',A('railGo','ai','ai-check'))]};}
+ if(key==='assign')return {icon:'assign',title:'الإرسال',desc:'راجع الملخص وابعت للعميل',choices:[
+  ch('مين هيستلم؟','عميل أو أكتر',A('railGo','assign','as-who'),1),
+  ch('تفاصيل','البداية والمدة ورسالتك',A('railGo','assign','as-details')),
+  ch('ملخص الجدول','اللي هيوصل للعميل',A('railGo','assign','as-brief')),
+  ch('متدرب جديد','دعوة واتساب أو حساب جاهز',A('railGo','assign','as-new'))]};
+ return {icon:'flame',title:'تمرين النهارده',desc:'تمرينك النهارده',choices:[
+  ch('المتابعة','أسبوعك ووزنك وأكلك',A('railGo','followup','tr-glassy'),1),
+  ch('تمرين النهارده','',A('railGo','trainee','tr-week')),
+  ch('ملخص جدولك','جدولك كله بسرعة',A('railGo','trainee','tr-brief')),
+  ch('تغذيتك','وجباتك ووزنك',A('railGo','trainee','tr-food')),
+  ch('تمارين النهارده','سجل كل مجموعة',A('railGo','trainee','tr-ex')),
+  ch('إنهاء اليوم','حسيت بإيه؟',A('railGo','trainee','tr-finish'))]};
 }
 let __scrollLockY=null;const __panelScroll={};
 function syncScrollLock(){
@@ -1278,11 +1278,11 @@ function renderRail(){
  if(S.account.role==='coach'){
   h+=S.mode==='coach'
    ?'<button class="railBtn mode" style="--i:7" '+A('railMode','trainee')+' aria-label="معاينة شاشة المتدرب"><span class="railIco">'+railIcon('eye')+'</span><span class="railLbl">معاينة المتدرب</span></button>'
-   :'<button class="railBtn mode" style="--i:7" '+A('railMode','coach')+' aria-label="رجوع للوحة المدرب"><span class="railIco">'+railIcon('coach')+'</span><span class="railLbl">رجوع للمدرب</span></button>';
+   :'<button class="railBtn mode" style="--i:7" '+A('railMode','coach')+' aria-label="رجوع لحساب المدرب"><span class="railIco">'+railIcon('coach')+'</span><span class="railLbl">رجوع للمدرب</span></button>';
  }
- h+='<button class="railBtn mode" style="--i:8" '+A('switchAccount')+' aria-label="تبديل الحساب — اخرج وادخل كمدرب أو متدرب"><span class="railIco">'+railIcon('swap')+'</span><span class="railLbl">تبديل الحساب</span></button>';
+ h+='<button class="railBtn mode" style="--i:8" '+A('switchAccount')+' aria-label="تبديل الحساب"><span class="railIco">'+railIcon('swap')+'</span><span class="railLbl">تبديل الحساب</span></button>';
  h+='<button class="railBtn railToggle" style="--i:8" '+A('railToggle')+' aria-expanded="'+!!S.railOpen+'" aria-label="'+
-  (S.railOpen?'صغّر السايدبار':'كبّر السايدبار واظهر أسماء الأقسام')+'"><span class="railIco chev">'+railIcon('chev')+
+  (S.railOpen?'صغّر القائمة':'كبّر القائمة واظهر الأسماء')+'"><span class="railIco chev">'+railIcon('chev')+
   '</span><span class="railLbl">'+(S.railOpen?'تصغير':'الأقسام')+'</span></button>';
  const rail=$('#sideRail');rail.className='rail'+(S.railOpen?' open':'');rail.innerHTML=h;
  const wrap=$('#sidePanelWrap');
@@ -1306,14 +1306,14 @@ function railToggle(){S.railOpen=!S.railOpen;
  if(!S.railSection)$('#sidePanelWrap').innerHTML='';
  const t=$('#sideRail .railToggle');
  if(t){t.setAttribute('aria-expanded',S.railOpen);
-  t.setAttribute('aria-label',S.railOpen?'صغّر السايدبار':'كبّر السايدبار واظهر أسماء الأقسام');
+  t.setAttribute('aria-label',S.railOpen?'صغّر القائمة':'كبّر القائمة واظهر الأسماء');
   const l=t.querySelector('.railLbl');if(l)l.textContent=S.railOpen?'تصغير':'الأقسام'}}
 function railSectionToggle(key){S.railSection=(S.railSection===key?null:key);
  if(S.railSection&&window.innerWidth<900)S.railOpen=false;renderRail()}
 function railGo(screen,anchor){go(screen,anchor||null)}
 function railLib(m){S.libMuscle=m;S.libSub='الكل';S.libLimit=36;go('lib',m==='الكل'?'lib-sections':'lib-filters')}
 function railMyLib(m){S.myLibSection=m||'الكل';go('mylib','mylib-top')}
-const PILOT_NOTE='الحسابات والبرامج والتسجيلات محاكاة على الجهاز ده بس، ومش بتتزامن بين موبايل المدرب وموبايل المتدرب لسه. أزرار الواتساب وفيديوهات الشرح حقيقية وبتشتغل من الأرقام اللي بتتكتب في الحسابات.';
+const PILOT_NOTE='دي تجربة على الجهاز ده بس، مش حسابات حقيقية. الواتساب والفيديوهات حقيقية.';
 function pilotBanner(){return '<div class="noteBox" style="margin-bottom:12px"><b>تجربة على نفس الجهاز</b> — '+PILOT_NOTE+'</div>'}
 
 /* ===== لمسات خفيفة: أرقام دوّارة + سحب وإفلات + فتح/قفل ناعم (تشتغل لحظة التفاعل بس) ===== */
@@ -1400,30 +1400,30 @@ function vDash(){
  const avg=trainees.length?Math.round(trainees.reduce((s,t)=>s+t.adherence,0)/trainees.length):0;
  const active=new Set(trainees.filter(t=>t.programSent).map(t=>t.program.name)).size;
  return '<section class="card hero" style="margin-bottom:12px"><h1>أهلًا يا '+esc(S.account.name)+'</h1>'+
- '<p class="sub">دي لوحة حسابك كمدرب: متدربينك وبرامجهم قدامك في مكان واحد. قيّم العميل، اختار تمارين من المكتبة، ظبط البرنامج، وابعه لحساب كل متدرب على حسب حالته — من غير ما تعيد كتابة نفس الكلام كل مرة.</p>'+
- '<div class="row" style="margin-top:12px"><button class="btn pri" '+A('go','assess')+'>+ عميل جديد — قيّمه دلوقتي</button>'+
+ '<p class="sub">متدربينك وبرامجهم هنا. قيّم، اعمل جدول، وابعت — كل عميل على حسب حالته.</p>'+
+ '<div class="row" style="margin-top:12px"><button class="btn pri" '+A('go','assess')+'>+ عميل جديد</button>'+
  '<button class="btn" '+A('go','builder')+'>برنامج جديد</button>'+
- '<button class="btn" '+A('go','lib')+'>تصفح المكتبة ('+EXERCISES.length+' تمرين)</button>'+
- '<button class="btn gold" '+A('go','assign')+'>راجع وابعت جدول</button></div></section>'+
+ '<button class="btn" '+A('go','lib')+'>المكتبة ('+EXERCISES.length+' تمرين)</button>'+
+ '<button class="btn gold" '+A('go','assign')+'>ابعت جدول</button></div></section>'+
  journeyHtml()+
- secHead(1,'أرقام سريعة','نظرة واحدة على شغلك النهارده.','dash-stats')+
+ secHead(1,'أرقامك','شغلك النهارده بسرعة.','dash-stats')+
  '<div class="grid stats" style="margin-bottom:12px">'+
-  stat(trainees.length,'متدرب نشط',A('railGo','dash','dash-trainees'))+stat(active,'برامج شغالة',A('railGo','followup','dash-pipeline'))+stat(S.checkins+' / '+trainees.length,'تشيك-إن النهارده',A('railGo','followup','dash-alerts'))+stat(avg+'٪','متوسط الالتزام',A('railGo','followup','dash-charts'))+
+  stat(trainees.length,'متدرب نشط',A('railGo','dash','dash-trainees'))+stat(active,'برامج شغالة',A('railGo','followup','dash-pipeline'))+stat(S.checkins+' / '+trainees.length,'خلّصوا النهارده',A('railGo','followup','dash-alerts'))+stat(avg+'٪','متوسط الالتزام',A('railGo','followup','dash-charts'))+
  '</div>'+
- secHead(2,'متدربينك','دوس على أي متدرب للمتابعة والتعديل وتفاصيل تقدمه.','dash-trainees')+
+ secHead(2,'متدربينك','دوس على متدرب لمتابعته.','dash-trainees')+
  '<div class="grid two">'+trainees.map(tCard).join('')+'</div>'+
- secHead(3,'رقم الواتساب بتاعك','ده الرقم اللي دخلت بيه، والمتدربين بيكلموك عليه من جوه التطبيق. عدّله لو غيّرت رقمك.','dash-wa')+
+ secHead(3,'رقمك','المتدربين بيكلموك عليه من التطبيق.','dash-wa')+
  '<section class="card"><div class="row"><div class="field" style="flex:1;min-width:200px"><label class="f" for="coachWaInp">رقم واتساب الكابتن</label>'+
  '<input class="inp" id="coachWaInp" type="tel" placeholder="0100…" value="'+esc(coachWa())+'" autocomplete="off"></div>'+
  '<button class="btn wa" style="margin-top:18px" '+A('saveCoachWa')+'>احفظ الرقم</button>'+
  (waNum(coachWa())?'<span class="tag g" style="margin-top:18px">المتدربين يقدروا يكلموك واتساب ✓</span>'
-                  :'<span class="tag y" style="margin-top:18px">لسه ما حطتش رقمك — حطه عشان المتدرب يكلمك من حسابه</span>')+
+                  :'<span class="tag y" style="margin-top:18px">حط رقمك عشان متدربينك يكلموك</span>')+
  '</div></section>'+
- secHead(4,'اعمل حساب متدرب','انت اللي بتعمل حساب عميلك باسم مستخدم وكلمة سر مؤقتة، وهو يدخل بيهم ويغيّر كلمة السر أول مرة.','dash-invite')+
+ secHead(4,'متدرب جديد','اعمل دعوة، أو حساب جاهز بكلمة سر مؤقتة.','dash-invite')+
  '<section class="card">'+inviteHtml()+'</section>'+
- secHead(5,'حسابك المتزامن','','dash-real')+
- '<section class="card"><h2>بياناتك محفوظة ومتزامنة</h2>'+
- '<p class="sub">حسابات المتدربين والبرامج المنشورة وتسجيلات التمرين بتتحفظ في قاعدة البيانات وبتظهر عند المتدرب على موبايله بعد موافقتك على جهازه. المساعد الذكي هنا بيقترح بحسابات وقواعد ثابتة وانت اللي تعتمد وتعدّل قبل أي إرسال — مفيش حاجة بتتبعت من نفسها.</p></section>';
+ secHead(5,'حسابك','','dash-real')+
+ '<section class="card"><h2>بياناتك محفوظة</h2>'+
+ '<p class="sub">برامجك وتسجيلات متدربينك محفوظة وبتوصلهم على موبايلهم. المساعد يقترح، وانت تعتمد قبل أي إرسال — مفيش حاجة بتتبعت لوحدها.</p></section>';
 }
 function stat(n,l,act){return '<div class="card statCard" style="padding:14px" '+(act||'')+' role="button" tabindex="0"><div class="statNum" dir="ltr" style="text-align:right">'+n+'</div><div class="statLbl">'+l+'</div></div>'}
 function tCard(t){
@@ -1432,12 +1432,12 @@ function tCard(t){
  (t.programSent===false?'<span class="tag y">مستني البرنامج</span>':adhTag(t.adherence))+'</div>'+
  '<div style="margin:12px 0 4px" class="row"><span class="small" style="font-weight:800">الالتزام '+t.adherence+'٪</span><span class="spacer"></span><span class="small">آخر تمرين: '+t.last+'</span></div>'+
  '<div class="bar"><i style="width:'+t.adherence+'%"></i></div>'+
- '<div class="kv" style="margin-top:8px"><span>البرنامج الحالي</span><b>'+(t.programSent===false?'لسه ما اتعملش — مستني جدولك':esc(t.program.name))+'</b></div>'+
- '<div class="kv"><span>ملحوظة الحالة</span><b>'+esc(t.constraint)+'</b></div>'+
+ '<div class="kv" style="margin-top:8px"><span>برنامجه</span><b>'+(t.programSent===false?'مستني جدولك':esc(t.program.name))+'</b></div>'+
+ '<div class="kv"><span>حالته</span><b>'+esc(t.constraint)+'</b></div>'+
  '<div class="kv"><span>الاشتراك</span><b>'+t.sub+' — التجديد '+t.due+'</b></div>'+
- '<div class="row" style="margin-top:12px"><button class="btn pri sm" '+A('openTDetail',t.id)+'>متابعة وتفاصيل</button>'+
- '<button class="btn sm" '+A('previewAs',t.id)+'>شوف شاشته</button>'+
- '<button class="btn sm" '+A('buildFor',t.id)+'>'+(t.programSent===false?'اعمل له جدول بنفسك':'عدّل برنامجه')+'</button></div></article>';
+ '<div class="row" style="margin-top:12px"><button class="btn pri sm" '+A('openTDetail',t.id)+'>افتح ملفه</button>'+
+ '<button class="btn sm" '+A('previewAs',t.id)+'>شاشته</button>'+
+ '<button class="btn sm" '+A('buildFor',t.id)+'>'+(t.programSent===false?'اعمل له جدول':'عدّل برنامجه')+'</button></div></article>';
 }
 function copyPlain(text,doneMsg,failMsg){const done=()=>toast(doneMsg);const fail=()=>toast(failMsg);
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>copyFallback(text,done,fail));
@@ -1473,29 +1473,29 @@ function adjustFor(id){buildFor(id)}
    العميل يفعّل حسابه ويتربط بيه، البرنامج يتبعت ويظهر عنده، ويسجل تمرينه
    والمدرب يشوفه. مفيش حسابات حقيقية ولا كلمات سر بتتخزن أو بتتبعت لأي مكان. */
 const JOURNEY_STEPS=[
- ['coach','حساب المدرب','المدرب يعمل حسابه ويدخل لوحته'],
- ['invite','دعوة عميل','المدرب يعمل كود دعوة خاص بعميله'],
- ['joined','تفعيل المتدرب','المتدرب يدخل الكود ويعمل حسابه ويتربط بمدربه'],
- ['built','ابنِ جدول العميل','المدرب يختار التمارين بنفسه أو من الاقتراحات ويعدّلها'],
- ['sent','مراجعة البريف والإرسال','المدرب يراجع بريف الجدول اللي عمله ويبعته لحساب المتدرب'],
- ['logged','تسجيل التمرين','المتدرب يسجل تمرينه من حسابه'],
- ['reviewed','متابعة المدرب','المدرب يشوف التسجيل والتقدم في ملف المتدرب']];
+ ['coach','حساب المدرب','اعمل حساب المدرب'],
+ ['invite','دعوة عميل','اعمل كود دعوة لعميلك'],
+ ['joined','تفعيل المتدرب','المتدرب يدخل الكود ويتربط بيك'],
+ ['built','اعمل جدول العميل','اختار التمارين وعدّلها'],
+ ['sent','المراجعة والإرسال','راجع الملخص وابعت للمتدرب'],
+ ['logged','تسجيل التمرين','المتدرب يسجل تمرينه'],
+ ['reviewed','متابعة المدرب','شوف تسجيله وتقدمه']];
 function journeyNow(){const s=JOURNEY_STEPS.find(x=>!S.journey[x[0]]);return s?s[0]:null}
 function journeyNextLabel(){
  const now=journeyNow(),role=S.account?S.account.role:null;
- if(!now)return 'الرحلة كاملة — عدّل وابعت نسخة جديدة';
+ if(!now)return 'خلصت ✓ عدّل وابعت من جديد';
  if(now==='coach')return 'ابدأ: اعمل حساب المدرب';
  if(now==='invite')return role==='coach'?'اعمل دعوة لعميلك':'ادخل كمدرب واعمل دعوة';
  if(now==='joined')return 'فعّل الدعوة كمتدرب';
  if(now==='built'){const t=trainees.find(x=>x.id===S.trialTraineeId);
-  return role==='coach'?'ابنِ جدول '+(t?String(t.name||'المتدرب').split(' ')[0]:'العميل')+' بنفسك':'ارجع لحساب المدرب وابنِ الجدول'}
- if(now==='sent')return role==='coach'?'راجع البريف وابعت البرنامج':'ارجع لحساب المدرب وراجع البريف وابعت';
+  return role==='coach'?'اعمل جدول '+(t?String(t.name||'المتدرب').split(' ')[0]:'العميل')+' بنفسك':'ارجع لحساب المدرب واعمل الجدول'}
+ if(now==='sent')return role==='coach'?'راجع الملخص وابعت البرنامج':'ارجع لحساب المدرب وراجع الملخص وابعت';
  if(now==='logged')return role==='trainee'?'سجل تمرين النهارده':'بدّل لحساب المتدرب وسجل تمرينه';
  return role==='coach'?'شوف تقدم المتدرب':'ارجع لحساب المدرب وشوف التقدم';
 }
 function journeyHtml(){
  const now=journeyNow(),done=JOURNEY_STEPS.filter(x=>S.journey[x[0]]).length;
- return '<section class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">رحلة التجربة</h2>'+
+ return '<section class="card" style="margin-top:14px"><div class="row"><h2 style="margin:0">خطوات التجربة</h2>'+
  '<span class="tag '+(now?'y':'g')+'">'+done+' من '+JOURNEY_STEPS.length+' خطوات</span><span class="spacer"></span>'+
  '<button class="btn '+(now?'gold':'pri')+' sm" '+A('journeyNext')+'>'+journeyNextLabel()+' ←</button></div>'+
  '<div class="journey">'+JOURNEY_STEPS.map((s,i)=>{
@@ -1566,11 +1566,11 @@ function authField(id,label,ph,type,val,half){
  return '<div class="field'+(half?' half':'')+'"><label class="f" for="'+id+'">'+label+'</label>'+
  '<input class="inp" id="'+id+'" type="'+(type||'text')+'" placeholder="'+ph+'" value="'+esc(val||'')+'" autocomplete="off"></div>';
 }
-const PASS_NOTE='للتجربة بس: اكتب أي كلمة سر، ومتكتبش كلمة سرك الحقيقية أبدًا. مفيش حاجة بتتخزن بره الجلسة دي، وقفل الصفحة بيمسح التجربة كلها.';
+const PASS_NOTE='للتجربة بس: أي كلمة سر، مش كلمة سرك الحقيقية. قفل الصفحة بيمسح التجربة.';
 function authFormShell(title,sub,inner){
  return '<div class="authWrap"><section class="card hero authHero"><div class="authLogo">G</div>'+
- '<h1>GYMK Coach</h1><p class="sub">منظومة واحدة بحسابين: المدرب يدير ويبعت، والمتدرب يستلم ويسجل.</p></section>'+
- '<section class="card authForm"><button class="btn sm ghost" '+A('authView','choose')+'>→ رجوع لاختيار الحساب</button>'+
+ '<h1>GYMK Coach</h1><p class="sub">حساب للمدرب وحساب للمتدرب: المدرب يبعت، والمتدرب يسجل.</p></section>'+
+ '<section class="card authForm"><button class="btn sm ghost" '+A('authView','choose')+'>→ رجوع</button>'+
  '<h2 style="font-size:21px;margin-top:12px">'+title+'</h2><p class="sub" style="margin-bottom:14px">'+sub+'</p>'+
  (S.authError?'<div class="errBox">'+esc(S.authError)+'</div>':'')+inner+'</section>'+
  journeyHtml()+'</div>';
@@ -1578,69 +1578,69 @@ function authFormShell(title,sub,inner){
 function vAuth(){
  const v=S.authView;
  if(v==='coachRegister')return authFormShell('اعمل حساب مدرب',
-  'ده حسابك كمدرب: منه هتضيف عملاءك وتبني برامجهم وتبعتلهم. رقم الواتساب اللي هتكتبه هو رقمك اللي المتدربين هيكلموك عليه من جوه التطبيق.',
+  'من هنا تضيف عملاءك وتبعتلهم برامجهم. رقم الواتساب ده اللي هيكلموك عليه.',
   '<div class="row">'+authField('acName','اسمك كمدرب','مثال: كابتن إسلام','text','',1)+
-  authField('acContact','رقم الواتساب (هتدخل بيه)','0100…','tel','',1)+
+  authField('acContact','رقم الواتساب','0100…','tel','',1)+
   authField('acPass','كلمة السر (للتجربة)','أي كلمة سر للتجربة','password')+'</div>'+
   '<p class="small" style="margin:10px 0">'+PASS_NOTE+'</p>'+
-  '<button class="btn pri" style="width:100%;padding:15px;font-size:15px" '+A('coachRegister')+'>اعمل حسابي وادخل لوحة المدرب</button>'+
-  '<button class="btn ghost" style="width:100%;margin-top:8px" '+A('authView','coachLogin')+'>عندي حساب مدرب — تسجيل دخول</button>');
+  '<button class="btn pri" style="width:100%;padding:15px;font-size:15px" '+A('coachRegister')+'>اعمل حسابي وادخل</button>'+
+  '<button class="btn ghost" style="width:100%;margin-top:8px" '+A('authView','coachLogin')+'>عندي حساب — دخول</button>');
  if(v==='coachLogin')return authFormShell('دخول المدرب',
-  'ادخل بحساب المدرب التجريبي على طول، أو اكتب بياناتك للتجربة.',
-  '<div class="row">'+authField('lcContact','رقم الواتساب اللي دخلت بيه','0100…','tel',S.lastCoach?(S.lastCoach.whatsapp||S.lastCoach.contact):'')+
+  'ادخل على طول أو اكتب بياناتك.',
+  '<div class="row">'+authField('lcContact','رقم الواتساب','0100…','tel',S.lastCoach?(S.lastCoach.whatsapp||S.lastCoach.contact):'')+
   authField('lcPass','كلمة السر (للتجربة)','أي كلمة سر للتجربة','password')+'</div>'+
   '<p class="small" style="margin:10px 0">'+PASS_NOTE+'</p>'+
-  '<button class="btn pri" style="width:100%;padding:15px;font-size:15px" '+A('coachLogin')+'>ادخل لوحة المدرب</button>'+
-  '<button class="btn gold" style="width:100%;margin-top:8px;padding:13px" '+A('coachQuick')+'>دخول سريع كـ كابتن إسلام (حساب تجريبي)</button>');
- if(v==='traineeInvite')return authFormShell('فعّل حسابك كمتدرب',
-  'المدرب بيبعتلك كود دعوة خاص بيك. دخّله هنا وحسابك هيتربط بيه على طول، وبرنامجك هيوصلك على حسابك.',
+  '<button class="btn pri" style="width:100%;padding:15px;font-size:15px" '+A('coachLogin')+'>ادخل حسابي</button>'+
+  '<button class="btn gold" style="width:100%;margin-top:8px;padding:13px" '+A('coachQuick')+'>دخول سريع كـ كابتن إسلام</button>');
+ if(v==='traineeInvite')return authFormShell('فعّل حسابك',
+  'اكتب كود الدعوة اللي مدربك بعتهولك.',
   '<div class="row">'+authField('invCode','كود الدعوة','GYMK-XXXXXX','text',S.authCode)+'</div>'+
   (S.pendingInvite&&!S.pendingInvite.traineeId
-   ?'<div class="okBox" style="margin:12px 0">في دعوة مستنية التفعيل باسم <b>'+esc(S.pendingInvite.name)+'</b> من '+esc(S.pendingInvite.coachName)+' — الكود مكتوب فوق جاهز، دوس تفعيل.</div>'
-   :'<p class="small" style="margin:10px 0">معندكش كود؟ ادخل الأول كمدرب واعمل دعوة، وبعدين بدّل الحساب وفعّلها هنا — كده هتشوف الرحلة من الطرفين.</p>')+
-  '<button class="btn gold" style="width:100%;padding:15px;font-size:15px" '+A('traineeCodeSubmit')+'>فعّل الدعوة وكمل إنشاء حسابي</button>'+
+   ?'<div class="okBox" style="margin:12px 0">في دعوة باسم <b>'+esc(S.pendingInvite.name)+'</b> من '+esc(S.pendingInvite.coachName)+' — الكود جاهز فوق، دوس تفعيل.</div>'
+   :'<p class="small" style="margin:10px 0">معندكش كود؟ اعمل دعوة من حساب المدرب الأول.</p>')+
+  '<button class="btn gold" style="width:100%;padding:15px;font-size:15px" '+A('traineeCodeSubmit')+'>فعّل وكمل حسابي</button>'+
   '<button class="btn ghost" style="width:100%;margin-top:8px" '+A('traineeQuick')+'>دخول المتدرب</button>');
  if(v==='traineeRegister'){
   const inv=S.authInvite||{};
-  return authFormShell('كمل حساب المتدرب',
-   'الدعوة صح ✓ حسابك هيتربط بـ '+esc(inv.coachName||S.coachProfile.name)+'، وهو بس اللي هيشوف بياناتك وبرنامجك. رقم الواتساب اللي هتكتبه هو اللي مدربك هيبعتلك عليه برنامجك وبريفه.',
+  return authFormShell('كمل حسابك',
+   'الدعوة صح ✓ هتتربط بـ '+esc(inv.coachName||S.coachProfile.name)+'، وهو بس اللي هيشوف بياناتك.',
    '<div class="row">'+authField('trName','اسمك','اسمك اللي المدرب هيشوفه','text',inv.name||'',1)+
-   authField('trContact','رقم الواتساب (هتدخل بيه)','0100…','tel',inv.phone||'',1)+
+   authField('trContact','رقم الواتساب','0100…','tel',inv.phone||'',1)+
    authField('trPass','كلمة السر (للتجربة)','أي كلمة سر للتجربة','password')+'</div>'+
    '<p class="small" style="margin:10px 0">'+PASS_NOTE+'</p>'+
-   '<button class="btn gold" style="width:100%;padding:15px;font-size:15px" '+A('traineeRegister')+'>اعمل حسابي وادخل على برنامجي</button>');
+   '<button class="btn gold" style="width:100%;padding:15px;font-size:15px" '+A('traineeRegister')+'>اعمل حسابي وادخل</button>');
  }
  /* choose */
  return '<div class="authWrap"><section class="card hero authHero"><div class="authLogo">G</div>'+
- '<h1>جرّب GYMK Coach كمدرب ومتدرب</h1>'+
- '<p class="sub" style="max-width:640px;margin:0 auto">مش تطبيقين منفصلين — منظومة واحدة بحسابين. المدرب يعمل حسابه ويدعي عميله بكود، العميل يفعّل حسابه ويتربط بيه، البرنامج يتبعت ويظهر عند المتدرب، والمتدرب يسجل تمرينه والمدرب يشوفه. بدّل بين الحسابين وشوف كل خطوة من الطرفين.</p>'+
- '<div class="row" style="justify-content:center;margin-top:12px"><span class="tag y">تجربة على نفس الجهاز</span><span class="tag c">محاكاة على نفس الجهاز</span><span class="tag">لسه مفيش مزامنة بين الموبايلات</span></div></section>'+
+ '<h1>جرّب التطبيق</h1>'+
+ '<p class="sub" style="max-width:640px;margin:0 auto">تطبيق واحد بحسابين: المدرب يدعي عميله بكود ويبعتله البرنامج، والمتدرب يسجل تمرينه.</p>'+
+ '<div class="row" style="justify-content:center;margin-top:12px"><span class="tag y">تجربة على نفس الجهاز</span><span class="tag c">من غير حسابات حقيقية</span><span class="tag">التجربة على جهاز واحد</span></div></section>'+
  journeyHtml()+
  '<div class="authGrid">'+
  '<section class="card accountCard"><span class="bigIco">'+railIcon('coach',30)+'</span>'+
- '<h2>أنا مدرب</h2><p class="sub grow">لوحة فيها متدربينك ومكتبة '+EXERCISES.length+' تمرين ومنشئ برامج ومساعد ذكي بيقترح وانت تقرر. من هنا تعمل دعوة لكل عميل وتبعتله برنامجه وبريفه.</p>'+
+ '<h2>أنا مدرب</h2><p class="sub grow">متدربينك ومكتبة '+EXERCISES.length+' تمرين، ومساعد بيقترح وانت تقرر. اعمل دعوة لكل عميل وابعتله برنامجه.</p>'+
  (S.lastCoach?'<button class="btn pri" style="padding:14px" '+A('coachReturn')+'>ارجع لحساب '+esc(S.lastCoach.name)+'</button>':'')+
  '<button class="btn '+(S.lastCoach?'':'pri')+'" style="padding:14px" '+A('coachQuick')+'>دخول سريع كـ كابتن إسلام</button>'+
- '<div class="row"><button class="btn sm" style="flex:1" '+A('authView','coachRegister')+'>اعمل حساب مدرب جديد</button>'+
+ '<div class="row"><button class="btn sm" style="flex:1" '+A('authView','coachRegister')+'>حساب مدرب جديد</button>'+
  '<button class="btn sm ghost" style="flex:1" '+A('authView','coachLogin')+'>تسجيل دخول</button></div></section>'+
  '<section class="card accountCard trainee"><span class="bigIco">'+railIcon('flame',30)+'</span>'+
- '<h2>أنا متدرب</h2><p class="sub grow">حسابك الشخصي: برنامجك وبريفه وشرح كل تمرين وتسجيل أوزانك وعداتك وخطة أكلك وتشيك-إنك. بتدخله بكود الدعوة اللي مدربك بيبعتهولك.</p>'+
+ '<h2>أنا متدرب</h2><p class="sub grow">برنامجك وشرح كل تمرين وتسجيل أوزانك وخطة أكلك. بتدخل بكود دعوة مدربك.</p>'+
  (S.lastTrainee?'<button class="btn gold" style="padding:14px" '+A('traineeReturn')+'>ارجع لحساب '+esc(S.lastTrainee.name)+'</button>':'')+
- '<button class="btn '+(S.lastTrainee?'':'gold')+'" style="padding:14px" '+A('authView','traineeInvite')+'>عندي كود دعوة من مدربي</button>'+
+ '<button class="btn '+(S.lastTrainee?'':'gold')+'" style="padding:14px" '+A('authView','traineeInvite')+'>عندي كود دعوة</button>'+
  '<button class="btn sm ghost" '+A('traineeQuick')+'>دخول المتدرب</button></section>'+
  '</div>'+
- '<p class="small" style="text-align:center;margin-top:14px;line-height:1.9">دي تجربة للعرض: الحسابات والدعوات والبرامج والتسجيلات محاكاة على الجهاز ده بس وبتتمسح بقفل الصفحة، ومش بتتزامن بين موبايل المدرب وموبايل المتدرب لسه. متكتبش كلمة سرك الحقيقية أبدًا. المزامنة الحقيقية هتحتاج حسابات وقاعدة بيانات على سيرفر.</p></div>';
+ '<p class="small" style="text-align:center;margin-top:14px;line-height:1.9">دي تجربة على الجهاز ده بس، وبتتمسح بقفل الصفحة. متكتبش كلمة سرك الحقيقية.</p></div>';
 }
 function fieldVal(id){const el=document.getElementById(id);return el?el.value.trim():''}
 function coachRegister(){
  const name=fieldVal('acName'),contact=fieldVal('acContact'),pass=fieldVal('acPass');
- if(!name||!contact||!pass){S.authError='كمّل الاسم ورقم الواتساب وكلمة سر للتجربة، وبعدين دوس إنشاء الحساب.';render();return}
- if(!waNum(contact)){S.authError='رقم الواتساب مش مظبوط — اكتبه بصيغة 0100… عشان المتدربين يقدروا يكلموك عليه من جوه التطبيق.';render();return}
+ if(!name||!contact||!pass){S.authError='كمّل الاسم والرقم وكلمة السر.';render();return}
+ if(!waNum(contact)){S.authError='الرقم مش مظبوط — اكتبه 0100…';render();return}
  enterCoach({name:name,contact:contact,whatsapp:contact});
 }
 function coachLogin(){
  const contact=fieldVal('lcContact'),pass=fieldVal('lcPass');
- if(!contact||!pass){S.authError='اكتب رقم الواتساب اللي دخلت بيه وكلمة سر للتجربة، أو استخدم الدخول السريع.';render();return}
+ if(!contact||!pass){S.authError='اكتب رقم الواتساب وكلمة سر للتجربة، أو استخدم الدخول السريع.';render();return}
  if(!waNum(contact)){S.authError='رقم الواتساب مش مظبوط — اكتبه بصيغة 0100…';render();return}
  enterCoach(S.lastCoach&&waNum(S.lastCoach.whatsapp||S.lastCoach.contact)===waNum(contact)?S.lastCoach:{name:'كابتن إسلام',contact:contact,whatsapp:contact});
 }
@@ -1650,7 +1650,7 @@ function traineeCodeSubmit(){
  let inv=null;
  if(S.pendingInvite&&code===S.pendingInvite.code.toUpperCase())inv=S.pendingInvite;
  else if(code===S.inviteCode.toUpperCase())inv={code:code,name:'',coachName:S.coachProfile.name,generic:true};
- if(!inv){S.authError='الكود ده مش مطابق لأي دعوة. اتأكد إنك كاتبه زي ما وصلك بالظبط، أو اعمل دعوة جديدة من حساب المدرب وجرّب كودها.';render();return}
+ if(!inv){S.authError='الكود غلط. اكتبه زي ما وصلك بالظبط.';render();return}
  if(inv.traineeId){
   const t=trainees.find(x=>x.id===inv.traineeId);
   if(t){enterTrainee(t);return}
@@ -1661,8 +1661,8 @@ function traineeCodeSubmit(){
 function traineeRegister(){
  const inv=S.authInvite||{};
  const name=fieldVal('trName')||inv.name||'',contact=fieldVal('trContact'),pass=fieldVal('trPass');
- if(!name||!contact||!pass){S.authError='كمّل اسمك ورقم الواتساب وكلمة سر للتجربة، وبعدين دوس إنشاء الحساب.';render();return}
- if(!waNum(contact)){S.authError='رقم الواتساب مش مظبوط — اكتبه بصيغة 0100… عشان مدربك يقدر يبعتلك عليه.';render();return}
+ if(!name||!contact||!pass){S.authError='كمّل اسمك والرقم وكلمة السر.';render();return}
+ if(!waNum(contact)){S.authError='الرقم مش مظبوط — اكتبه 0100…';render();return}
  const id='t'+Date.now().toString(36);
  const t={id:id,name:name,whatsapp:contact,goal:'لسه هيتحدد مع المدرب',level:'مبتدئ',days:3,
   constraint:'انضم بدعوة '+S.coachProfile.name+' — مستني تقييمه وبرنامجه',
@@ -1670,7 +1670,7 @@ function traineeRegister(){
   program:mkProg('لسه مفيش برنامج','—',6,[{name:'مستني برنامج المدرب',items:[]}]),programSent:false,
   weekDone:[0,0,0,0,0,0,0],trainDays:[0,2,4],
   logs:[{d:'النهارده',txt:'فعّل حسابه من دعوة المدرب وارتبط بيه — مستني البرنامج'}],
-  feedback:[],vol:[0,0,0,0,0,0],prs:['لسه مفيش PR — أول قياس بعد ما يبدأ'],
+  feedback:[],vol:[0,0,0,0,0,0],prs:['لسه مفيش أرقام — أول قياس بعد ما يبدأ'],
   ai:{sex:'ذكر',age:28,height:175,weight:80,bf:20,goal:'إعادة تكوين',targetW:78,weeks:12,job:'مكتبي',steps:5000,trainDays:3,exp:'مبتدئ',equip:'جيم كامل',sleep:7,prefs:'',budget:'متوسطة',allergies:'لا يوجد',dislikes:'',flags:[],medNotes:''},
   aiEdit:null,nutrition:null,nutriAdh:0,weightLog:[]};
  trainees.push(t);
@@ -1689,7 +1689,7 @@ function genInviteCode(){
 }
 function createInvite(){
  const name=fieldVal('inviteName'),phone=fieldVal('invitePhone');
- if(!name){toast('اكتب اسم العميل الأول عشان الدعوة تبقى خاصة بيه');const el=document.getElementById('inviteName');if(el)el.focus();return}
+ if(!name){toast('اكتب اسم العميل الأول');const el=document.getElementById('inviteName');if(el)el.focus();return}
  const code=genInviteCode();
  S.pendingInvite={code:code,name:name,phone:phone,status:'مستنية التفعيل',traineeId:null,coachName:S.coachProfile.name};
  S.inviteCode=code;S.journey.invite=true;S.authCode=code;
@@ -1709,8 +1709,8 @@ function inviteText(){
 }
 function copyInviteText(){
  const text=inviteText();
- const done=()=>toast('اتنسخت رسالة الدعوة ✓ الصقها في واتساب وابعتها للمتدرب');
- const fail=()=>toast('النسخ ما اشتغلش هنا — انسخ الكود أو اللينك من الكارت يدويًا');
+ const done=()=>toast('اتنسخت ✓ الصقها في واتساب');
+ const fail=()=>toast('النسخ ما اشتغلش — انسخه يدويًا');
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done).catch(()=>copyFallback(text,done,fail));
  else copyFallback(text,done,fail);
 }
@@ -1726,23 +1726,23 @@ function inviteHtml(){
  const inv=S.pendingInvite;
  return (inv?'<div class="okBox" style="margin-bottom:14px"><div class="row">'+
   '<div style="flex:1 1 100%;min-width:0"><b>دعوة '+esc(inv.name)+'</b>'+(inv.phone?' — '+esc(inv.phone):'')+
-  '<span class="small" style="display:block;color:#d1fae5">الحالة: '+esc(inv.status)+'. لينك الدعوة خاص بيه هو بس وبيشتغل مرة واحدة — ابعته واتساب وهو هيتسجل بالإيميل ويضيف رقم الواتساب بتاعه في ملفه ويتربط بيك.</span></div>'+
+  '<span class="small" style="display:block;color:#d1fae5">الحالة: '+esc(inv.status)+'. اللينك خاص بيه وبيشتغل مرة واحدة — ابعته واتساب وهو هيتسجل ويتربط بيك.</span></div>'+
   '<span class="small" style="flex:1 1 100%">لينك الدعوة:</span><span class="tag c inviteCodeBig" dir="ltr">'+esc(inv.link||S.inviteCode)+'</span>'+
   '<span class="small" style="flex:1 1 100%">كود الدعوة:</span><span class="tag c inviteCodeBig" dir="ltr">'+esc(inv.code)+'</span></div>'+
   '<div class="row" style="margin-top:11px">'+
   (waNum(inv.phone)?waBtn(inv.phone,inviteText(),'ابعت الدعوة واتساب','sm')
-                   :'<span class="small">حط رقم واتساب العميل في الدعوة الجاية عشان تبعتها له واتساب على طول من هنا.</span>')+
+                   :'<span class="small">حط رقمه عشان تبعتها واتساب.</span>')+
   '<button class="btn sm" '+A('copyInviteCode')+'>انسخ الكود</button>'+
   '<button class="btn sm" '+A('copyInviteLink')+'>انسخ اللينك</button>'+
   '<button class="btn sm" '+A('copyInviteText')+'>انسخ رسالة الدعوة</button>'+
   '<button class="btn gold sm" '+A('tryInviteAsTrainee')+'>'+(inv.traineeId?'بدّل لحساب '+esc(inv.name.split(' ')[0])+' وشوف برنامجه':'جرّبه كمتدرب')+'</button></div></div>':'')+
  '<h3>'+(inv?'دعوة عميل تاني':'اعمل دعوة لعميلك')+'</h3>'+
- '<p class="sub" style="margin-bottom:11px">اكتب اسم العميل ورقم الواتساب بتاعه، والتطبيق هيعمل لينك دعوة خاص بيه. دوس «ابعت الدعوة واتساب» وهتتفتح محادثته عندك بالرسالة جاهزة، وهو يفتح اللينك ويسجل بالإيميل ويضيف رقم الواتساب بتاعه في ملفه ويتربط بيك على طول.</p>'+
+ '<p class="sub" style="margin-bottom:11px">اكتب اسمه ورقمه، وابعتله لينك الدعوة واتساب. هيتسجل ويتربط بيك.</p>'+
  '<div class="row"><div class="field" style="flex:2"><label class="f" for="inviteName">اسم العميل</label>'+
  '<input class="inp" id="inviteName" placeholder="مثال: محمد علي" autocomplete="off"></div>'+
- '<div class="field"><label class="f" for="invitePhone">رقم الواتساب بتاعه</label>'+
+ '<div class="field"><label class="f" for="invitePhone">رقم الواتساب</label>'+
  '<input class="inp" id="invitePhone" type="tel" placeholder="0100…" autocomplete="off"></div>'+
- '<button class="btn pri" style="margin-top:18px" '+A('createInvite')+'>اعمل لينك الدعوة</button></div>';
+ '<button class="btn pri" style="margin-top:18px" '+A('createInvite')+'>اعمل الدعوة</button></div>';
 }
 /* ===== المكتبة ===== */
 function libFiltered(){return allExercises().filter(e=>
@@ -1754,15 +1754,15 @@ function libFiltered(){return allExercises().filter(e=>
 function myLibCardHtml(){const mine=myCustomExercises();const secs=customSectionNames();
  const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
  return '<section class="card customCard" style="margin:12px 0"><h2>مكتبتي الخاصة</h2>'+
- '<p class="sub">مكتبتك انت بس: اعمل أقسامك الخاصة باسم حر (زي كالستنيكس) وحط تحتها تمارينك بفيديوهاتك، أو ضيف تمرينك تحت عضلة موجودة. مش ظاهرة لأي مدرب تاني، والمتدرب يشوف التمرين بس لو حطيته في جدوله وبعته له أو شاركته معاه هو بالذات.</p>'+
- '<div class="row" style="margin-top:10px"><button class="btn pri" '+A('railMyLib','الكل')+'>افتح مكتبتي الخاصة</button>'+
- '<button class="btn" '+A('newCustomSection')+'>+ اعمل قسم خاص جديد</button>'+
- '<button class="btn" '+A('openCustomExercise','','mylib')+'>+ اعمل تمرين من الصفر</button>'+
+ '<p class="sub">تمارينك انت بس، مش ظاهرة لأي مدرب تاني. المتدرب يشوف التمرين بس لو بعته له هو.</p>'+
+ '<div class="row" style="margin-top:10px"><button class="btn pri" '+A('railMyLib','الكل')+'>افتحها</button>'+
+ '<button class="btn" '+A('newCustomSection')+'>+ قسم جديد</button>'+
+ '<button class="btn" '+A('openCustomExercise','','mylib')+'>+ تمرين جديد</button>'+
  '<span class="tag customBadge">'+mine.length+' تمرين خاص بيا</span></div>'+
  (S.customLoadError?'<div class="errBox" style="margin-top:10px">'+esc(S.customLoadError)+'</div>':'')+
  (secs.length?'<div class="row" style="margin-top:12px">'+secs.map(m=>
   '<button class="chip" '+A('railMyLib',m)+'>'+esc(m)+' ('+(counts[m]||0)+')</button>').join('')+'</div>'
-  :'<p class="small" style="margin-top:10px">لسه ما عملتش أقسام ولا تمارين خاصة — ابدأ بقسمك الأول.</p>')+'</section>'}
+  :'<p class="small" style="margin-top:10px">لسه فاضية — اعمل أول قسم.</p>')+'</section>'}
 function myLibFiltered(){const q=String(S.myLibQ||'').trim().toLowerCase();
  return myCustomExercises().filter(e=>
   (S.myLibSection==='الكل'||e.muscle===S.myLibSection)&&
@@ -1784,12 +1784,12 @@ function vMyLib(){const mine=myCustomExercises();const secs=customSectionNames()
  const counts={};mine.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
  if(S.myLibSection!=='الكل'&&!secs.includes(S.myLibSection))S.myLibSection='الكل';
  return '<section id="mylib-top"><h1>مكتبتي الخاصة</h1>'+
- '<p class="sub" style="margin-bottom:6px">'+mine.length+' تمرين خاص بيك في '+secs.length+' قسم — أقسامك الخاصة والعضلات اللي ضفت تحتها. دي مكتبتك انت بس، وتقدر تحط أي تمرين منها في جدول متدرب وتبعته له فيشوف التمرين والفيديو في برنامجه.</p>'+
- '<div class="row" style="margin:12px 0"><button class="btn pri" '+A('newCustomSection')+'>+ اعمل قسم خاص جديد</button>'+
- '<button class="btn" '+A('openCustomExercise','','mylib',S.myLibSection==='الكل'?'':S.myLibSection)+'>+ اعمل تمرين من الصفر</button>'+
+ '<p class="sub" style="margin-bottom:6px">'+mine.length+' تمرين، '+secs.length+' قسم. دي مكتبتك انت بس — المتدرب يشوف التمرين بس لو بعته له.</p>'+
+ '<div class="row" style="margin:12px 0"><button class="btn pri" '+A('newCustomSection')+'>+ قسم جديد</button>'+
+ '<button class="btn" '+A('openCustomExercise','','mylib',S.myLibSection==='الكل'?'':S.myLibSection)+'>+ تمرين جديد</button>'+
  '<button class="btn ghost" '+A('go','lib')+'>المكتبة العامة</button></div>'+
  (S.customLoadError?'<div class="errBox">'+esc(S.customLoadError)+'</div>':'')+
- secHead(1,'أقسامي','قسمك الخاص باسم حر زي كالستنيكس، أو عضلة من المكتبة العامة ضفت تحتها تمارينك.','mylib-sections')+
+ secHead(1,'أقسامي','أقسامك الخاصة، زي كالستنيكس.','mylib-sections')+
  '<div class="dirGrid">'+
   '<button class="card dirCard '+(S.myLibSection==='الكل'?'on':'')+'" '+A('setMyLibSection','الكل')+'>'+
   '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph('كارديو',27)+'</div>'+
@@ -1798,12 +1798,12 @@ function vMyLib(){const mine=myCustomExercises();const secs=customSectionNames()
   '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph(m,27)+'</div>'+
   '<div style="flex:1;min-width:90px"><h3 style="margin:0">'+esc(m)+'</h3><span class="small">'+(counts[m]||0)+' تمرين'+
   (MUSCLES.includes(m)?'':' — قسمك الخاص')+'</span></div></div></button>').join('')+'</div>'+
- secHead(2,'بحث في مكتبتي','ابحث باسم التمرين أو القسم أو الأداة.','mylib-search')+
- '<input class="inp" placeholder="ابحث في تمارينك الخاصة…" value="'+esc(S.myLibQ)+'" '+AIn('myLibSearch')+' aria-label="بحث في مكتبتي الخاصة">'+
+ secHead(2,'ابحث','ابحث بالاسم أو القسم.','mylib-search')+
+ '<input class="inp" placeholder="ابحث في تمارينك الخاصة…" value="'+esc(S.myLibQ)+'" '+AIn('myLibSearch')+' aria-label="ابحث في مكتبتي">'+
  '<div class="row" style="margin:12px 0">'+['الكل'].concat(secs).map(m=>
   '<button class="chip '+(S.myLibSection===m?'on':'')+'" '+A('setMyLibSection',m)+'>'+esc(m)+
   (m==='الكل'?' ('+mine.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
- secHead(3,'تماريني','المعروض دلوقتي: '+(S.myLibSection==='الكل'?'كل مكتبتي':S.myLibSection)+' • '+myLibFiltered().length+' تمرين.','mylib-results')+
+ secHead(3,'تماريني','المعروض: '+(S.myLibSection==='الكل'?'كل مكتبتي':S.myLibSection)+' • '+myLibFiltered().length+' تمرين.','mylib-results')+
  '<div id="myLibList">'+myLibListHtml()+'</div></section>'}
 function vLib(){
  const all=allExercises();const equips=['الكل'].concat([...new Set(all.map(e=>e.equip))]);const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);const subCounts={};all.forEach(e=>{const k=e.muscle+'|'+e.sub;subCounts[k]=(subCounts[k]||0)+1});const mine=(S.customExercises||[]).filter(e=>e.mine);const isCoach=!!(S.account&&(S.account.role==='coach'||S.account.role==='master'||S.account.profileRole==='master'||S.account.isMaster));
@@ -1811,34 +1811,34 @@ function vLib(){
  const list=libFiltered();
  const subs=S.libMuscle==='الكل'?[]:subsForMuscle(S.libMuscle);
  return  (isCoach?myLibCardHtml():'')+
-'<h1>مكتبة التمارين</h1><p class="sub" style="margin-bottom:6px">'+all.length+' تمرين مشروح خطوة بخطوة، مقسمة أقسام واضحة: اختار العضلة، وبعدين الجزء اللي عايزه منها بالظبط.</p>'+
- jumpBar([['lib-sections','أقسام العضلات'],['lib-filters','البحث والفلاتر'],['lib-results','النتائج']])+
- secHead(1,'أقسام العضلات','كل عضلة قسم لوحده، وجواها أجزاؤها بعدد تمارين كل جزء. دوس على القسم يفتح تمارينه.','lib-sections')+
+'<h1>المكتبة</h1><p class="sub" style="margin-bottom:6px">'+all.length+' تمرين بشرح وفيديو. اختار العضلة، وبعدين الجزء اللي عايزه.</p>'+
+ jumpBar([['lib-sections','العضلات'],['lib-filters','ابحث وفلتر'],['lib-results','النتائج']])+
+ secHead(1,'العضلات','دوس على عضلة تفتح تمارينها.','lib-sections')+
  '<div class="dirGrid">'+allMuscleNames().slice(1).map(m=>
   '<button class="card dirCard '+(S.libMuscle===m?'on':'')+'" '+A('openLibSection',m)+'>'+
   '<div class="row" style="align-items:flex-start"><div class="exGlyph" style="width:46px;height:46px">'+glyph(m,27)+'</div>'+
   '<div style="flex:1;min-width:90px"><h3 style="margin:0">'+m+'</h3><span class="small">'+(counts[m]||0)+' تمرين</span></div></div>'+
   '<span class="small" style="display:block;margin-top:9px;line-height:1.9">'+
   (MUSCLES.includes(m)?subsForMuscle(m).map(x=>x+' ('+(subCounts[m+'|'+x]||0)+')').join(' • '):'قسمك الخاص — تمارينك انت بس')+'</span></button>').join('')+'</div>'+
- secHead(2,'البحث والفلاتر','ضيّق النتائج خطوة خطوة: عضلة، جزء، أداة، مستوى.','lib-filters')+
- '<input class="inp" placeholder="ابحث باسم التمرين أو الجزء أو الأداة… مثال: بايسبس، صدر علوي، كابل" value="'+esc(S.libQ)+'" '+AIn('libSearch')+' aria-label="بحث في المكتبة">'+
- '<div class="filterGroup" style="margin-top:14px"><label class="f">أ — العضلة</label><div class="row">'+
+ secHead(2,'ابحث وفلتر','عضلة، جزء، أداة، مستوى.','lib-filters')+
+ '<input class="inp" placeholder="ابحث… مثال: بايسبس، صدر علوي، كابل" value="'+esc(S.libQ)+'" '+AIn('libSearch')+' aria-label="بحث في المكتبة">'+
+ '<div class="filterGroup" style="margin-top:14px"><label class="f">العضلة</label><div class="row">'+
  allMuscleNames().map(m=>'<button class="chip '+(S.libMuscle===m?'on':'')+'" '+A('setLib','libMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div></div>'+
- '<div class="filterGroup"><label class="f">ب — الجزء من العضلة'+(S.libMuscle==='الكل'?' (اختار عضلة الأول عشان تظهر أجزاؤها)':' — '+S.libMuscle)+'</label><div class="row">'+
+ '<div class="filterGroup"><label class="f">الجزء'+(S.libMuscle==='الكل'?' (اختار عضلة الأول)':' — '+S.libMuscle)+'</label><div class="row">'+
  (S.libMuscle==='الكل'
-  ?'<span class="small">مثال: ذراعين جواها بايسبس وترايسبس وساعد، وصدر جواه علوي وأوسط وسفلي وداخلي.</span>'
+  ?'<span class="small">اختار عضلة عشان تظهر أجزاؤها.</span>'
   :['الكل'].concat(subs).map(x=>'<button class="chip '+(S.libSub===x?'on':'')+'" '+A('setLib','libSub',x)+'>'+(x==='الكل'?'كل '+S.libMuscle+' ('+(counts[S.libMuscle]||0)+')':x+' ('+(subCounts[S.libMuscle+'|'+x]||0)+')')+'</button>').join(''))+
  '</div></div>'+
- '<div class="filterGroup"><label class="f">ج — الأداة</label><div class="row">'+
+ '<div class="filterGroup"><label class="f">الأداة</label><div class="row">'+
  equips.map(m=>'<button class="chip '+(S.libEquip===m?'on':'')+'" '+A('setLib','libEquip',m)+'>'+m+'</button>').join('')+'</div></div>'+
- '<div class="filterGroup"><label class="f">د — المستوى</label><div class="row">'+
+ '<div class="filterGroup"><label class="f">المستوى</label><div class="row">'+
  levels.map(m=>'<button class="chip '+(S.libLevel===m?'on':'')+'" '+A('setLib','libLevel',m)+'>'+m+'</button>').join('')+
- '<span class="spacer"></span><button class="btn sm ghost" '+A('resetLib')+'>صفّر كل الفلاتر</button></div></div>'+
- secHead(3,'التمارين','المعروض دلوقتي: '+(S.libMuscle==='الكل'?'كل العضلات':S.libMuscle+(S.libSub==='الكل'?'':' — '+S.libSub))+' • '+list.length+' تمرين. دوس على أي تمرين للشرح الكامل.','lib-results')+
+ '<span class="spacer"></span><button class="btn sm ghost" '+A('resetLib')+'>امسح الفلاتر</button></div></div>'+
+ secHead(3,'التمارين','المعروض: '+(S.libMuscle==='الكل'?'كل العضلات':S.libMuscle+(S.libSub==='الكل'?'':' — '+S.libSub))+' • '+list.length+' تمرين. دوس على تمرين لشرحه.','lib-results')+
  '<div id="libGrid">'+libGrid(list)+'</div>';
 }
 function libGrid(list){
- if(!list.length)return '<div class="card" style="text-align:center;padding:28px"><h3>مفيش تمارين مطابقة</h3><p class="sub">جرّب تقلل الفلاتر أو تغيّر كلمة البحث.</p><button class="btn pri sm" style="margin-top:10px" '+A('resetLib')+'>صفّر الفلاتر</button></div>';
+ if(!list.length)return '<div class="card" style="text-align:center;padding:28px"><h3>مفيش تمارين مطابقة</h3><p class="sub">قلّل الفلاتر أو غيّر البحث.</p><button class="btn pri sm" style="margin-top:10px" '+A('resetLib')+'>امسح الفلاتر</button></div>';
  const shown=list.slice(0,S.libLimit);
  return '<div class="grid two">'+shown.map(e=>
   '<button class="card exCard" '+A('openExercise',e.id)+'><div class="row" style="align-items:flex-start">'+
@@ -1847,9 +1847,9 @@ function libGrid(list){
   '<span class="small">'+e.target+'</span></div></div>'+
   '<div class="row" style="margin-top:11px"><span class="tag">'+e.muscle+' • '+e.sub+'</span><span class="tag c">'+e.equip+'</span><span class="tag '+(e.level==='مبتدئ'?'g':e.level==='متوسط'?'y':'r')+'">'+e.level+'</span>'+
   (e.custom?'<span class="tag customBadge">تمرين خاص بيا</span>':'')+(e.custom?(e.videoPath?'<span class="tag vidTag">▶ فيديو المدرب</span>':'<span class="tag">من غير فيديو</span>'):(e.vid?'<span class="tag vidTag">▶ فيديو شرح</span>':'<span class="tag">لسه مفيش فيديو</span>'))+
-  '<span class="spacer"></span><span class="small" style="color:#ddd6fe;font-weight:800">الشرح الكامل ←</span></div></button>').join('')+'</div>'+
- (list.length>shown.length?'<button class="btn pri" style="width:100%;margin-top:14px;padding:14px" '+A('libMore')+'>اعرض المزيد — باقي '+(list.length-shown.length)+' تمرين</button>'
-  :'<p class="small" style="text-align:center;margin-top:14px">عرضت كل النتائج ('+list.length+')</p>');
+  '<span class="spacer"></span><span class="small" style="color:#ddd6fe;font-weight:800">الشرح ←</span></div></button>').join('')+'</div>'+
+ (list.length>shown.length?'<button class="btn pri" style="width:100%;margin-top:14px;padding:14px" '+A('libMore')+'>اعرض أكتر — باقي '+(list.length-shown.length)+' تمرين</button>'
+  :'<p class="small" style="text-align:center;margin-top:14px">دي كل النتائج ('+list.length+')</p>');
 }
 function refreshLib(){const g=$('#libGrid');if(g)g.innerHTML=libGrid(libFiltered())}
 /* ===== شرح التمرين ===== */
@@ -1865,24 +1865,24 @@ function openExercise(id,addToDay){
  '<h2 style="margin:0">'+e.name+'</h2><span class="small">'+e.en+' • '+e.target+'</span></div>'+
  '<button class="iconBtn" '+A('closeSheet')+' aria-label="إغلاق">✕</button></div>'+
   '<div class="row" style="margin:12px 0">'+(e.custom?'<span class="tag customBadge">تمرين خاص بالمدرب</span>':'')+'<span class="tag">العضلة: '+e.muscle+'</span><span class="tag g">الجزء: '+e.sub+'</span><span class="tag c">الأداة: '+e.equip+'</span><span class="tag y">المستوى: '+e.level+'</span></div>'+
- videoHtml(e)+(e.custom&&e.mine?'<div class="row" style="margin-top:10px"><button class="btn sm" '+A('openCustomExercise',e.id,'lib')+'>عدّل التمرين الخاص</button><button class="btn sm danger" '+A('deleteCustomExercise',e.id)+'>احذف التمرين</button></div><p class="small" style="margin-top:8px">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات.</p>':'')+
- '<div class="row" style="margin-top:12px"><button class="btn pri sm" id="demoBtn" '+A('playDemo')+'>▶ تابع الخطوات خطوة بخطوة</button>'+
- '<span class="small">هتتنوّر كل خطوة تحت بالترتيب وانت بتتفرج</span></div>'+
- '<h3 style="margin-top:16px">الأداء خطوة بخطوة</h3><div id="stepList">'+
+ videoHtml(e)+(e.custom&&e.mine?'<div class="row" style="margin-top:10px"><button class="btn sm" '+A('openCustomExercise',e.id,'lib')+'>عدّل</button><button class="btn sm danger" '+A('deleteCustomExercise',e.id)+'>احذف التمرين</button></div><p class="small" style="margin-top:8px">تمرينك الخاص — المتدرب يشوفه بس لو بعته له هو.</p>':'')+
+ '<div class="row" style="margin-top:12px"><button class="btn pri sm" id="demoBtn" '+A('playDemo')+'>▶ تابع الخطوات</button>'+
+ '<span class="small">كل خطوة هتتنوّر تحت</span></div>'+
+ '<h3 style="margin-top:16px">الخطوات</h3><div id="stepList">'+
  e.steps.map((s,i)=>'<div class="stepLi" data-step="'+i+'"><span class="stepNo">'+(i+1)+'</span><span>'+s+'</span></div>').join('')+'</div>'+
  '<div class="grid two" style="margin-top:12px">'+
  '<div class="card" style="padding:13px"><h3>أخطاء شائعة</h3><p class="sub">'+e.mistakes+'</p></div>'+
- '<div class="card" style="padding:13px"><h3>التنفس والتيمبو</h3><p class="sub">'+e.breath+'</p></div>'+
+ '<div class="card" style="padding:13px"><h3>التنفس وسرعة الحركة</h3><p class="sub">'+e.breath+'</p></div>'+
  '<div class="card" style="padding:13px"><h3>بديل أسهل</h3><p class="sub">'+e.easier+'</p></div>'+
  '<div class="card" style="padding:13px"><h3>بديل أصعب</h3><p class="sub">'+e.harder+'</p></div></div>'+
  '<div class="noteBox" style="margin-top:12px"><b>ملحوظة أمان:</b> '+e.safety+'</div>'+
- '<h3 style="margin-top:16px">بدائل من نفس الجزء ('+e.muscle+' — '+e.sub+': '+(SUB_COUNTS[e.muscle+'|'+e.sub]||0)+' تمرين)</h3>'+
+ '<h3 style="margin-top:16px">بدائل قريبة ('+e.muscle+' — '+e.sub+': '+(SUB_COUNTS[e.muscle+'|'+e.sub]||0)+' تمرين)</h3>'+
  '<div class="grid" style="gap:9px">'+rel.map(x=>'<button class="pickRow" '+A('openExercise',x.id,!!addToDay)+'>'+
  '<div class="exGlyph" style="width:44px;height:44px">'+glyph(x.muscle,26)+'</div>'+
  '<div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+x.name+'</h3>'+
  '<span class="small">'+x.sub+' • '+x.equip+' • '+x.level+' • '+x.target+'</span></div>'+
  '<span class="small" style="color:#ddd6fe;font-weight:800">الشرح ←</span></button>').join('')+'</div>'+
- (addToDay?'<button class="btn pri" style="width:100%;margin-top:14px" '+A('addExerciseClose',e.id)+'>'+(pickReplace!=null?'بدّل بالتمرين ده':'ضيف التمرين ده لليوم الحالي')+'</button>':'')+
+ (addToDay?'<button class="btn pri" style="width:100%;margin-top:14px" '+A('addExerciseClose',e.id)+'>'+(pickReplace!=null?'بدّل بالتمرين ده':'ضيفه لليوم')+'</button>':'')+
  '<button class="btn" style="width:100%;margin-top:10px" '+A('closeSheet')+'>تمام، فهمت</button>');
 }
 function playDemo(){
@@ -1890,59 +1890,59 @@ function playDemo(){
  const box=btn;
  const steps=document.querySelectorAll('#stepList .stepLi');
  if(box.classList.contains('playing')){box.classList.remove('playing');clearInterval(demoTimer);
-  steps.forEach(s=>s.classList.remove('on'));btn.textContent='▶ تابع الخطوات خطوة بخطوة';return}
- btn.textContent='⏸ وقّف متابعة الخطوات';
+  steps.forEach(s=>s.classList.remove('on'));btn.textContent='▶ تابع الخطوات';return}
+ btn.textContent='⏸ وقّف';
  let i=0;const show=()=>{steps.forEach((s,j)=>s.classList.toggle('on',j===i));i=(i+1)%steps.length};
  show();clearInterval(demoTimer);demoTimer=setInterval(show,1700);
 }
 /* ===== منشئ البرنامج ===== */
 function vBuilder(){
  const p=S.builder,day=p.days[S.bDay],bc=builderClient(),total=progTotal(p);
- return '<h1>'+(bc?'جدول '+esc(bc.name)+' — انت اللي بتبنيه':'منشئ البرنامج — اختار العميل الأول')+'</h1>'+
+ return '<h1>'+(bc?'جدول '+esc(bc.name)+' — انت اللي بتبنيه':'اعمل جدول')+'</h1>'+
  '<p class="sub" style="margin-bottom:6px">'+(bc
-  ?'الجدول ده خاص بـ '+esc(bc.name.split(' ')[0])+' ('+esc(bc.goal)+' • '+esc(bc.level)+' • '+esc(bc.constraint)+'). مفيش حاجة بتتفرض عليك: ابدأ فاضي وضيف تمارينك يوم بيوم، أو خد تقسيمة مقترحة وعدّلها، أو اخلط أيام من كذا اختيار. ومفيش بريف ولا إرسال غير لما انت تعمل الجدول وتعتمد.'
-  :'اختار العميل اللي هتعمل له الجدول، والمنشئ هيفتح جدوله هو بس — فاضي لو لسه ما عملتلوش حاجة، وانت تختار كل تمرين فيه.')+'</p>'+
- '<div class="row" style="margin:10px 0 4px"><span class="small" style="font-weight:800">الجدول ده لمين؟</span>'+
+  ?'الجدول ده خاص بـ '+esc(bc.name.split(' ')[0])+' ('+esc(bc.goal)+' • '+esc(bc.level)+' • '+esc(bc.constraint)+'). انت تختار كل تمرين. ومفيش إرسال غير لما تعتمد بنفسك.'
+  :'اختار العميل الأول، وبعدين اعمل جدوله.')+'</p>'+
+ '<div class="row" style="margin:10px 0 4px"><span class="small" style="font-weight:800">الجدول لمين؟</span>'+
  trainees.map(t=>'<button class="chip '+(S.builderFor===t.id?'on':'')+'" '+A('buildFor',t.id)+'>'+esc(t.name)+(t.programSent===false?' — مستني جدول':'')+'</button>').join('')+
- '<span class="tag '+(total?'g':'y')+'">'+(total?total+' تمرين في '+p.days.length+' أيام — من اختيارك':'لسه فاضي — ما اتعملش جدول بعد')+'</span></div>'+
- jumpBar([['b-start','نقطة البداية'],['b-info','بيانات البرنامج'],['b-days','الأيام'],['b-items','تمارين اليوم'],['b-send','الحفظ والإرسال']])+
- secHead(1,'اختار نقطة البداية — انت صاحب القرار','المساعد والقوالب بيقترحوا بس. اللي يتحط في الجدول هو اللي انت تختاره وتعدّله.','b-start')+
+ '<span class="tag '+(total?'g':'y')+'">'+(total?total+' تمرين، '+p.days.length+' أيام':'لسه فاضي')+'</span></div>'+
+ jumpBar([['b-start','البداية'],['b-info','بيانات الجدول'],['b-days','الأيام'],['b-items','تمارين اليوم'],['b-send','الإرسال']])+
+ secHead(1,'اختار البداية — انت صاحب القرار','المساعد يقترح، وانت تختار.','b-start')+
  '<div class="row" style="margin-bottom:10px">'+
- '<button class="btn pri" '+A('newProgram')+'>ابدأ فاضي — أختار تماريني بنفسي</button>'+
- (bc?'<button class="btn" '+A('aiFor',bc.id)+'>شوف اقتراحات المساعد لـ '+esc(bc.name.split(' ')[0])+'</button>'
-    :'<button class="btn" '+A('go','assess')+'>قيّم عميل وخد اقتراحات المساعد</button>')+
- '<button class="btn" '+A('addMyDay')+'>+ ضيف يوم من عندك</button></div>'+
- '<p class="small" style="margin-bottom:8px">أو خد تقسيمة جاهزة كنقطة بداية — هتتفتح قدامك تعدّل كل تمرين فيها قبل ما تتبعت:</p>'+
+ '<button class="btn pri" '+A('newProgram')+'>ابدأ فاضي بنفسي</button>'+
+ (bc?'<button class="btn" '+A('aiFor',bc.id)+'>اقتراحات المساعد لـ '+esc(bc.name.split(' ')[0])+'</button>'
+    :'<button class="btn" '+A('go','assess')+'>قيّم عميل الأول</button>')+
+ '<button class="btn" '+A('addMyDay')+'>+ يوم جديد</button></div>'+
+ '<p class="small" style="margin-bottom:8px">أو ابدأ من تقسيمة جاهزة وعدّلها:</p>'+
  '<div class="row" style="margin-bottom:6px">'+
  S.templates.map((t,i)=>'<button class="chip" '+A('loadTemplate',i)+'>'+esc(t.name)+'</button>').join('')+'</div>'+
- secHead(2,'بيانات البرنامج','الاسم والهدف والمدة وعدد الأيام.','b-info')+
+ secHead(2,'بيانات الجدول','الاسم والهدف والمدة.','b-info')+
   '<section class="card"><div class="formGrid">'+
- '<div class="field wide"><label class="f">اسم البرنامج</label><input class="inp" value="'+esc(p.name)+'" '+AIn('builderName')+'></div>'+
+ '<div class="field wide"><label class="f">اسم الجدول</label><input class="inp" value="'+esc(p.name)+'" '+AIn('builderName')+'></div>'+
  '<div class="field"><label class="f">الهدف</label><select class="inp" '+ACh('builderGoal')+'>'+
  ['بناء عضل','خسارة دهون','قوة','لياقة عامة','بناء عضل متوازن','بناء عضل متقدم','قوة وبناء عام'].map(g=>'<option '+(p.goal===g?'selected':'')+'>'+g+'</option>').join('')+'</select></div>'+
  '<div class="field"><label class="f">المدة (أسابيع)</label><input class="inp" type="number" min="1" max="16" value="'+p.weeks+'" '+ACh('builderWeeks')+'></div>'+
  '<div class="field"><label class="f">أيام/أسبوع</label><select class="inp" '+ACh('setDaysCount')+'>'+
  [2,3,4,5,6].map(n=>'<option value="'+n+'" '+(p.days.length===n?'selected':'')+'>'+n+' أيام</option>').join('')+'</select></div></div></section>'+
- secHead(3,'أيام البرنامج','دوس على اليوم اللي عايز تعدّله. الرقم اللي جنبه عدد تمارينه. وعايز يوم زيادة من عندك؟ ضيفه وسمّيه وحط فيه تمارينك.','b-days')+
+ secHead(3,'الأيام','دوس على يوم تعدّله، أو ضيف يوم جديد.','b-days')+
  '<div class="dayTabs" style="margin-bottom:6px">'+p.days.map((d,i)=>
   '<button class="chip '+(i===S.bDay?'on':'')+'" style="padding:10px 16px" '+A('setBDay',i)+'>'+esc(d.name)+' ('+d.items.length+')</button>').join('')+
-  '<button class="chip" style="padding:10px 16px;border-style:dashed" '+A('addMyDay')+'>+ اقترح انت يوم</button></div>'+
- secHead(4,'اليوم وتمارينه','اسم اليوم، وبعده تمارينه واحدة واحدة بمجموعاتها وعداتها وراحتها. رتّبهم بسحب مقبض ⠿ أو بالأسهم ↑↓.','b-items')+
+  '<button class="chip" style="padding:10px 16px;border-style:dashed" '+A('addMyDay')+'>+ يوم جديد</button></div>'+
+ secHead(4,'تمارين اليوم','رتّب التمارين بالسحب ⠿ أو الأسهم ↑↓.','b-items')+
  '<section class="card"><div class="row"><div class="field" style="flex:2"><label class="f">اسم اليوم</label>'+
  '<input class="inp" value="'+esc(day.name)+'" '+AIn('dayName')+'></div>'+
- '<button class="btn sm" style="margin-top:18px" '+A('duplicateDay')+'>انسخ اليوم ده</button>'+
+ '<button class="btn sm" style="margin-top:18px" '+A('duplicateDay')+'>انسخ اليوم</button>'+
  '<button class="btn sm danger" style="margin-top:18px" '+A('deleteDay')+'>احذف اليوم</button></div>'+
  '<div class="grid" style="margin-top:14px">'+(day.items.length?day.items.map((it,i)=>bItem(it,i)).join(''):
-  '<p class="sub" style="text-align:center;padding:14px">اليوم ده بتاعك انت — فاضي لسه. ضيف التمارين اللي تعجبك من المكتبة، بأي ترتيب وأي عضلة.</p>')+'</div>'+
- '<div class="row" style="margin-top:14px"><button class="btn pri" style="flex:1;min-width:200px" '+pickerBtnAttrs()+'>+ ضيف تمرين انت عايزه من المكتبة</button>'+
-  '<button class="btn" '+A('openCustomExercise','','builder')+'>+ اعمل تمرين من الصفر</button><button class="btn" '+A('addMyDay')+'>+ يوم تاني من عندك</button></div>'+
- '<p class="small" style="margin-top:9px">مش عاجبك تمرين من الاقتراح؟ دوس «بدّل» جنبه وحط مكانه أي تمرين تاني، أو شيله خالص وضيف غيره. مفيش تمرين إجباري.</p></section>'+
- secHead(5,'الحفظ والبريف والإرسال',total?'خلصت؟ شوف البريف السريع اللي هيوصل للعميل، وبعدين ابعته.':'البريف والإرسال بيفتحوا بعد ما تضيف تمارينك — مفيش جدول جاهز بيتبعت من نفسه.','b-send')+
- (total?'<div class="row"><button class="btn" '+A('saveTemplate')+'>احفظ كقالب</button>'+
- '<button class="btn" '+A('openBrief','builder')+'>بريف سريع عن الجدول اللي عملته</button>'+
+  '<p class="sub" style="text-align:center;padding:14px">اليوم فاضي — ضيف تمارينك.</p>')+'</div>'+
+ '<div class="row" style="margin-top:14px"><button class="btn pri" style="flex:1;min-width:200px" '+pickerBtnAttrs()+'>+ ضيف تمرين</button>'+
+  '<button class="btn" '+A('openCustomExercise','','builder')+'>+ تمرين جديد</button><button class="btn" '+A('addMyDay')+'>+ يوم جديد</button></div>'+
+ '<p class="small" style="margin-top:9px">أي تمرين مش عاجبك بدّله أو شيله. مفيش تمرين إجباري.</p></section>'+
+ secHead(5,'المراجعة والإرسال',total?'خلصت؟ شوف اللي هيوصل للعميل، وبعدين ابعته.':'ضيف تمرين الأول عشان تبعت.','b-send')+
+ (total?'<div class="row"><button class="btn" '+A('saveTemplate')+'>احفظ نسخة</button>'+
+ '<button class="btn" '+A('openBrief','builder')+'>ملخص الجدول</button>'+
  '<span class="spacer"></span><button class="btn gold" style="padding:13px 24px" '+A('builderToAssign')+'>راجع وابعت'+(bc?' لـ '+esc(bc.name.split(' ')[0]):'')+' ←</button></div>'
- :'<section class="card"><p class="sub" style="margin:0 0 12px">لسه ما عملتش جدول'+(bc?' لـ '+esc(bc.name.split(' ')[0]):'')+' — ضيف تمرين واحد على الأقل من المكتبة، أو اختار تقسيمة من فوق وعدّلها، وبعدها هيظهر البريف بتاع جدولك انت.</p>'+
- '<button class="btn pri" '+pickerBtnAttrs()+'>+ ضيف أول تمرين من اختيارك</button></section>');
+ :'<section class="card"><p class="sub" style="margin:0 0 12px">لسه مفيش جدول'+(bc?' لـ '+esc(bc.name.split(' ')[0]):'')+' — ضيف تمرين واحد على الأقل.</p>'+
+ '<button class="btn pri" '+pickerBtnAttrs()+'>+ ضيف أول تمرين</button></section>');
 }
 function bItem(it,i){
  const e=exById(it.exId),day=S.builder.days[S.bDay];
@@ -1962,10 +1962,10 @@ function bItem(it,i){
  ['30 ث','45 ث','60 ث','75 ث','90 ث','120 ث','150 ث','180 ث','—'].map(r=>'<option '+(it.rest===r?'selected':'')+'>'+r+'</option>').join('')+'</select></div>'+
  '<div><label class="f">الشدة</label><select class="inp"'+ACh('updItem',i,'rpe')+'>'+
  ['RPE 6','RPE 7','RPE 8','RPE 9','RPE 10','RIR 3','RIR 2','RIR 1','RIR 0'].map(r=>'<option '+(it.rpe===r?'selected':'')+'>'+r+'</option>').join('')+'</select></div>'+
- '<div><label class="f">التيمبو</label><input class="inp" value="'+esc(it.tempo)+'"'+ACh('updItem',i,'tempo')+'></div>'+
+ '<div><label class="f">سرعة الحركة</label><input class="inp" value="'+esc(it.tempo)+'"'+ACh('updItem',i,'tempo')+'></div>'+
  '<div><label class="f">سوبر سيت</label><select class="inp" '+ACh('updItemRender',i,'ss')+'>'+
  ['','A1','A2','B1','B2','C1','C2'].map(r=>'<option value="'+r+'" '+(it.ss===r?'selected':'')+'>'+(r||'بدون')+'</option>').join('')+'</select></div>'+
- '<div style="grid-column:span 2"><label class="f">ملحوظة المدرب للمتدرب</label><input class="inp" placeholder="مثال: ركّز على النزول البطيء" value="'+esc(it.note)+'"'+ACh('updItem',i,'note')+'></div>'+
+ '<div style="grid-column:span 2"><label class="f">ملحوظة للمتدرب</label><input class="inp" placeholder="مثال: ركّز على النزول البطيء" value="'+esc(it.note)+'"'+ACh('updItem',i,'note')+'></div>'+
  '</div></div>';
 }
 function updItem(i,k,v){S.builder.days[S.bDay].items[i][k]=v}
@@ -1973,11 +1973,11 @@ function chgSets(i,d){const it=S.builder.days[S.bDay].items[i];it.sets=Math.min(
 function moveItem(i,d){const a=S.builder.days[S.bDay].items,j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];render()}
 function removeItem(i){const a=S.builder.days[S.bDay].items;const n=exById(a[i].exId).name;a.splice(i,1);render();toast('اتشال «'+n+'» من اليوم')}
 function addExercise(exId){S.builder.days[S.bDay].items.push(item(exId));markBuilt();render();toast('اتضاف «'+exById(exId).name+'» لليوم الحالي')}
-function loadTemplate(i){S.builder=clone(S.templates[i]);S.bDay=0;markBuilt();render();toast('اتفتح «'+S.builder.name+'» — دي نقطة بداية بس، بدّل وشيل وضيف تمارينك براحتك')}
+function loadTemplate(i){S.builder=clone(S.templates[i]);S.bDay=0;markBuilt();render();toast('اتفتح «'+S.builder.name+'» — عدّله براحتك')}
 function newProgram(){const bc=builderClient();
  S.builder=mkProg(bc?'برنامج '+bc.name.split(' ')[0]+' — من اختيار المدرب':'برنامج جديد — من اختيار المدرب','بناء عضل',6,[{name:'يوم من اختياري 1',items:[]},{name:'يوم من اختياري 2',items:[]},{name:'يوم من اختياري 3',items:[]}]);S.bDay=0;render();toast('برنامج فاضي جاهز — سمّي الأيام وضيف التمارين اللي تعجبك')}
 function addMyDay(){const p=S.builder;p.days.push({name:'يوم من اختياري '+(p.days.length+1),items:[]});
- S.bDay=p.days.length-1;render();toast('اتضاف يوم فاضي من عندك — سمّيه وضيف فيه تمارينك انت');
+ S.bDay=p.days.length-1;render();toast('اتضاف يوم جديد — سمّيه وضيف تمارينك');
  jumpTo('b-items')}
 function setDaysCount(n){const p=S.builder;while(p.days.length<n)p.days.push({name:'يوم '+(p.days.length+1),items:[]});
  if(p.days.length>n)p.days.length=n;if(S.bDay>=n)S.bDay=n-1;render()}
@@ -1986,7 +1986,7 @@ function duplicateDay(){const p=S.builder;p.days.splice(S.bDay+1,0,clone(p.days[
  S.bDay++;render();toast('اتنسخ اليوم — عدّل النسخة زي ما تحب')}
 function deleteDay(){const p=S.builder;if(p.days.length<=1){toast('لازم يفضل يوم واحد على الأقل');return}
  p.days.splice(S.bDay,1);S.bDay=Math.max(0,S.bDay-1);render();toast('اتحذف اليوم')}
-function saveTemplate(){S.templates.push(clone(S.builder));render();toast('اتحفظ «'+S.builder.name+'» كقالب تقدر تعيد استخدامه')}
+function saveTemplate(){S.templates.push(clone(S.builder));render();toast('اتحفظ «'+S.builder.name+'» — تقدر تستخدمه تاني')}
 /* منتقي التمارين — إضافة تمرين من اختيار المدرب، أو تبديل تمرين مقترح بغيره */
 let pickQ='',pickMuscle='الكل',pickSub='الكل',pickReplace=null;
 function pickerText(v,fallback){return String(v==null||v===''?(fallback||''):v)}
@@ -2008,7 +2008,7 @@ function pickerBtnAttrs(replaceIdx){
 function hidePickerError(){const box=document.getElementById('pickerError');if(box)box.hidden=true}
 function showPickerError(err){
  const box=document.getElementById('pickerError'),txt=document.getElementById('pickerErrorText');
- if(txt)txt.textContent='حصلت مشكلة أثناء فتح المكتبة'+(err&&err.message?' ('+String(err.message).slice(0,90)+')':'')+'. دوس إعادة المحاولة، ولو ظهرت الرسالة دي تاني ابعت سكرين شوت وهي باينة.';
+ if(txt)txt.textContent='حصلت مشكلة أثناء فتح المكتبة'+(err&&err.message?' ('+String(err.message).slice(0,90)+')':'')+'. دوس إعادة المحاولة، ولو ظهرت تاني ابعت سكرين شوت.';
  if(box){box.hidden=false;try{box.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){box.scrollIntoView()}}
 }
 window.gymkOpenPickerDirect=function(ev,replaceIdx){
@@ -2035,12 +2035,12 @@ function openPicker(replaceIdx){
   const all=pickerExercises();const counts={};all.forEach(e=>counts[e.muscle]=(counts[e.muscle]||0)+1);
   pickReplace=(typeof replaceIdx==='number'&&day.items[replaceIdx])?replaceIdx:null;
   const cur=pickReplace!=null?pickerExercise(exById(day.items[pickReplace].exId)):null;
-  openSheet('<div class="pickerHead"><h2>'+(cur?'بدّل «'+esc(cur.name)+'» بتمرين من اختيارك':'ضيف تمرين انت عايزه لليوم الحالي')+'</h2>'+
+  openSheet('<div class="pickerHead"><h2>'+(cur?'بدّل «'+esc(cur.name)+'»':'ضيف تمرين لليوم')+'</h2>'+
   '<button class="iconBtn" '+A('closeSheet')+' aria-label="إغلاق قائمة التمارين">✕</button></div>'+
-  '<p class="sub" style="margin-bottom:12px">'+(cur?'اختار أي بديل يعجبك من المكتبة — المجموعات والعدات والراحة هيفضلوا زي ما ظبطتهم، وتقدر تعدّلهم بعدين.':'اختار من مكتبة فيها '+all.length+' تمرين، أي عضلة وأي أداة — مش لازم تمشي على اقتراح حد. افتح الشرح الأول لو حابب قبل ما تضيف.')+'</p>'+
-   '<button class="btn pri" style="width:100%;margin-bottom:12px" '+A('openCustomExercise','','picker')+'>+ اعمل تمرين من الصفر — اسم وتعليمات وفيديو من عندك</button><p class="small" style="margin-bottom:12px">تمرين خاص بيك، مش ظاهر لأي مدرب تاني، والمتدرب يشوفه بس لو حطيته في برنامجه أو شاركته معاه هو بالذات.</p><input class="inp" placeholder="ابحث بالاسم أو العضلة أو الأداة…" '+AIn('pickSearch')+' aria-label="بحث">'+
-  '<label class="f" style="margin-top:12px">أ — العضلة</label><div class="row" style="margin-bottom:10px">'+allMuscleNames().map(m=>'<button class="chip pk-chip '+(m==='الكل'?'on':'')+'" data-m="'+esc(m)+'" '+A('pickMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
-  '<label class="f">ب — الجزء من العضلة</label><div class="row" id="pickSubs" style="margin-bottom:12px">'+pickSubsHtml()+'</div>'+
+  '<p class="sub" style="margin-bottom:12px">'+(cur?'المجموعات والعدات والراحة هيفضلوا زي ما هم.':'اختار من مكتبة فيها '+all.length+' تمرين. افتح الشرح قبل ما تضيف لو حابب.')+'</p>'+
+   '<button class="btn pri" style="width:100%;margin-bottom:12px" '+A('openCustomExercise','','picker')+'>+ تمرين جديد — اسم وشرح وفيديو</button><p class="small" style="margin-bottom:12px">تمرينك الخاص — المتدرب يشوفه بس لو بعته له هو.</p><input class="inp" placeholder="ابحث بالاسم أو العضلة أو الأداة…" '+AIn('pickSearch')+' aria-label="بحث">'+
+  '<label class="f" style="margin-top:12px">العضلة</label><div class="row" style="margin-bottom:10px">'+allMuscleNames().map(m=>'<button class="chip pk-chip '+(m==='الكل'?'on':'')+'" data-m="'+esc(m)+'" '+A('pickMuscle',m)+'>'+esc(m)+(m==='الكل'?' ('+all.length+')':' ('+(counts[m]||0)+')')+'</button>').join('')+'</div>'+
+  '<label class="f">الجزء</label><div class="row" id="pickSubs" style="margin-bottom:12px">'+pickSubsHtml()+'</div>'+
   '<div id="pickList" class="grid" style="gap:9px"></div>');
   refreshPicker();
   if(!$('#overlay').classList.contains('open'))throw new Error('picker overlay did not open');
@@ -2049,25 +2049,25 @@ function openPicker(replaceIdx){
   pickerOpenStamp=0;
   closeSheet();
   showPickerError(err);
-  toast('قائمة التمارين ما فتحتش — شوف رسالة إعادة المحاولة فوق');
+  toast('المكتبة ما فتحتش — دوس إعادة المحاولة فوق');
  }
 }
 function pickSubsHtml(){
- if(pickMuscle==='الكل')return '<span class="small">اختار عضلة الأول عشان تظهر أجزاؤها — مثال: ذراعين فيها بايسبس وترايسبس وساعد.</span>';
+ if(pickMuscle==='الكل')return '<span class="small">اختار عضلة الأول.</span>';
  return ['الكل'].concat(subsForMuscle(pickMuscle)).map(x=>'<button class="chip pk-sub '+(pickSub===x?'on':'')+'" data-m="'+esc(x)+'" '+A('pickSub',x)+'>'+(x==='الكل'?'كل '+esc(pickMuscle):esc(x)+' ('+pickerExercises().filter(e=>e.muscle===pickMuscle&&e.sub===x).length+')')+'</button>').join('')}
 function refreshPicker(){
  const q=pickerText(pickQ).trim().toLowerCase();const list=pickerExercises().filter(e=>(pickMuscle==='الكل'||e.muscle===pickMuscle)&&(pickSub==='الكل'||e.sub===pickSub)&&(!q||e.name.toLowerCase().includes(q)||e.muscle.toLowerCase().includes(q)||e.sub.toLowerCase().includes(q)||e.en.toLowerCase().includes(q)||e.target.toLowerCase().includes(q)||e.equip.toLowerCase().includes(q)));
  const el=$('#pickList');if(!el)return;
  const shown=list.slice(0,40);
- el.innerHTML=list.length?('<p class="small">'+list.length+' تمرين مطابق'+(list.length>shown.length?' — بنعرض أول '+shown.length+'، فلتر بالعضلة أو ابحث عشان توصل أسرع':'')+'</p>')+
+ el.innerHTML=list.length?('<p class="small">'+list.length+' تمرين'+(list.length>shown.length?' — أول '+shown.length+' بس، ابحث أو فلتر':'')+'</p>')+
  shown.map(e=>'<div class="pickRow"><div class="exGlyph" style="width:44px;height:44px">'+glyph(e.muscle,26)+'</div>'+
   '<div style="flex:1;min-width:120px"><h3 style="margin:0;font-size:14px">'+esc(e.name)+'</h3><span class="small">'+esc(e.muscle)+' • '+esc(e.sub)+' • '+esc(e.equip)+' • '+esc(e.level)+'</span></div>'+
  '<button class="btn sm ghost" '+A('openExercise',e.id,true)+'>الشرح</button>'+
  '<button class="btn pri sm" '+A('addExerciseClose',e.id)+'>'+(pickReplace!=null?'بدّل بيه ⇄':'ضيف +')+'</button></div>').join('')
- :'<p class="sub" style="text-align:center;padding:16px">مفيش نتائج مطابقة.</p>';
+ :'<p class="sub" style="text-align:center;padding:16px">مفيش نتائج.</p>';
 }
-/* ===== البريف السريع + الإرسال للمتدربين ===== */
-/* البريف بيتولد من البرنامج الحالي نفسه: أي تعديل في التمارين أو المجموعات يظهر فيه فورًا */
+/* ===== ملخص الجدول + الإرسال للمتدربين ===== */
+/* الملخص بيتولد من برنامجه نفسه: أي تعديل في التمارين أو المجموعات يظهر فيه فورًا */
 function restSec(rest){const n=parseInt(rest,10);return isNaN(n)?0:n}
 function dayMinutes(day){
  if(!day.items.length)return 0;
@@ -2097,20 +2097,20 @@ function briefHtml(p,t,opts){
  return '<div class="briefHead"><div class="row" style="align-items:flex-start">'+
  (t?'<div class="avatar" style="width:46px;height:46px;font-size:16px">'+initials(t.name)+'</div>':'')+
  '<div style="flex:1;min-width:160px"><h3 style="margin:0;font-size:17px">'+
- (t?'بريف '+esc(String(t.name||'المتدرب').split(' ')[0])+' — جدولك التدريبي':'بريف سريع — الجدول التدريبي')+'</h3>'+
+ (t?'ملخص '+esc(String(t.name||'المتدرب').split(' ')[0])+' — جدولك':'ملخص سريع — الجدول التدريبي')+'</h3>'+
  '<span class="small" style="display:block;line-height:1.8">البرنامج: <b style="color:#fff">'+esc(p.name)+'</b> • الهدف: '+esc(p.goal)+
  (t?'<br>هدف العميل: '+esc(t.goal)+' • مستواه: '+esc(t.level)+' • '+esc(t.constraint):'')+
  (opts.start?'<br>البداية: '+fmtDateAr(opts.start):'')+' • المدة: '+weeks+' أسابيع</span></div>'+
- '<span class="tag y">بريف سريع</span></div></div>'+
+ '<span class="tag y">ملخص سريع</span></div></div>'+
  '<div class="briefStats">'+
- '<div class="briefStat"><b>'+p.days.length+' أيام</b><span>تمرين في الأسبوع</span></div>'+
+ '<div class="briefStat"><b>'+p.days.length+' أيام</b><span>تمرين، الأسبوع</span></div>'+
  '<div class="briefStat"><b>'+st.totalEx+' تمرين</b><span>'+st.totalSets+' مجموعة أسبوعيًا</span></div>'+
  '<div class="briefStat"><b>'+(st.avgMin?'≈ '+st.avgMin+' دقيقة':'—')+'</b><span>متوسط وقت اليوم</span></div>'+
  '<div class="briefStat"><b>'+weeks+' أسابيع</b><span>مدة البرنامج</span></div></div>'+
  (st.focus.length?'<div class="row" style="margin-bottom:12px"><span class="small" style="font-weight:800">أكتر عضلات شغالة:</span>'+
   st.focus.map(f=>'<span class="tag">'+f.muscle+' — '+f.sets+' مجموعة</span>').join('')+'</div>':'')+
- (t&&t.days!==p.days.length?'<div class="noteBox" style="margin-bottom:12px"><b>خد بالك:</b> البرنامج '+p.days.length+' أيام، و'+esc(String(t.name||'المتدرب').split(' ')[0])+' مسجل حاليًا '+t.days+' أيام في الأسبوع. لو ده مقصود كمّل، ولو لأ عدّل عدد الأيام قبل الإرسال.</div>':'')+
- (st.emptyDays.length?'<div class="noteBox" style="margin-bottom:12px"><b>تنبيه:</b> في يوم فاضي لسه من غير تمارين: '+st.emptyDays.map(esc).join('، ')+'. ضيف تمارينه أو احذفه قبل ما تبعت.</div>':'')+
+ (t&&t.days!==p.days.length?'<div class="noteBox" style="margin-bottom:12px"><b>خد بالك:</b> البرنامج '+p.days.length+' أيام، و'+esc(String(t.name||'المتدرب').split(' ')[0])+' مسجل حاليًا '+t.days+' أيام. لو ده مقصود كمّل، ولو لأ عدّل قبل الإرسال.</div>':'')+
+ (st.emptyDays.length?'<div class="noteBox" style="margin-bottom:12px"><b>تنبيه:</b> في يوم فاضي: '+st.emptyDays.map(esc).join('، ')+'. ضيف تمارينه أو احذفه قبل الإرسال.</div>':'')+
  '<div class="grid" style="gap:10px">'+p.days.map((d,i)=>{
   const sets=d.items.reduce((a,it)=>a+it.sets,0);
   return '<div class="briefDay"><div class="row"><span class="stepNo">'+(i+1)+'</span>'+
@@ -2121,16 +2121,16 @@ function briefHtml(p,t,opts){
      '<span class="n">'+esc(e.name)+(e.custom?' <span class="tag customBadge">تمرين خاص</span>':'')+(it.ss?' <span class="tag y">سوبر سيت '+it.ss+'</span>':'')+(e.custom&&e.videoPath?'<span class="small" style="display:block;font-weight:400">فيديو المدرب موجود جوه التطبيق في شرح التمرين.</span>':'')+
     (it.note?'<span class="small" style="display:block;font-weight:400">ملحوظة المدرب: '+esc(it.note)+'</span>':'')+'</span>'+
     '<span class="d">'+it.sets+' × '+esc(it.reps)+' • راحة '+esc(it.rest)+'</span></div>'}).join('')
-   :'<p class="sub" style="margin:8px 0 0">اليوم ده فاضي — لسه ما اتضافش له تمارين.</p>')+
+   :'<p class="sub" style="margin:8px 0 0">اليوم فاضي.</p>')+
   '</div>'}).join('')+'</div>'+
  (opts.msg?'<div class="okBox" style="margin-top:12px"><b>رسالة المدرب:</b> '+esc(opts.msg)+'</div>':'')+
- '<p class="small" style="margin-top:10px">ده ملخص الجدول بس. شرح كل تمرين وخطواته وأخطاؤه هيظهر للعميل جوه برنامجه لما يدوس على التمرين.</p>';
+ '<p class="small" style="margin-top:10px">ده الملخص بس. شرح كل تمرين جوه برنامج العميل.</p>';
 }
 function briefText(p,t,opts){
  opts=opts||{};
  const st=briefStats(p),weeks=opts.weeks||p.weeks;
  const L=[];
- L.push(t?'أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'، ده بريف جدولك التدريبي':'بريف الجدول التدريبي');
+ L.push(t?'أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'، ده ملخص جدولك التدريبي':'ملخص الجدول التدريبي');
  L.push('البرنامج: '+p.name+' — الهدف: '+p.goal);
  if(t)L.push('هدفك: '+t.goal+' • مستواك: '+t.level);
  L.push(p.days.length+' أيام في الأسبوع • '+st.totalEx+' تمرين • '+st.totalSets+' مجموعة أسبوعيًا'+(st.avgMin?' • اليوم ≈ '+st.avgMin+' دقيقة':''));
@@ -2150,7 +2150,7 @@ function briefText(p,t,opts){
  return L.join('\n');
 }
 function briefContext(mode,traineeId){
- /* بيرجع البرنامج والعميل والإعدادات حسب مكان فتح البريف */
+ /* بيرجع البرنامج والعميل والإعدادات حسب مكان فتح الملخص */
  if(mode==='builder'){const bc=builderClient();return{p:S.builder,t:bc,clients:bc?[bc]:[],opts:{weeks:S.builder.weeks}}}
  if(mode==='current'||mode==='sent'){
   const clients=mode==='sent'
@@ -2170,44 +2170,44 @@ function openBrief(mode,traineeId){
  if(traineeId)S.briefClient=traineeId;
  const ctx=briefContext(mode,traineeId);
  if((mode==='builder'||mode==='assign')&&progTotal(ctx.p)===0){
-  openSheet('<h2>لسه ما عملتش جدول</h2><p class="sub" style="margin:8px 0 14px">مفيش بريف يتعمل من جدول فاضي، ومفيش حاجة هتتبعت للعميل من نفسها. ابنِ الجدول بنفسك الأول: اختار تقسيمة مقترحة وعدّلها، أو ضيف تمارينك يوم بيوم من المكتبة.</p>'+
-  '<div class="row"><button class="btn pri" '+A('briefToBuilder')+'>ابنِ الجدول بنفسك ←</button>'+
+  openSheet('<h2>لسه مفيش جدول</h2><p class="sub" style="margin:8px 0 14px">الجدول فاضي، ومفيش حاجة هتتبعت لوحدها. اعمل الجدول الأول.</p>'+
+  '<div class="row"><button class="btn pri" '+A('briefToBuilder')+'>اعمل الجدول ←</button>'+
   '<button class="btn" '+A('closeSheet')+'>تمام</button></div>');
   return}
- const titles={builder:'بريف سريع قبل ما تبعت',assign:'راجع البريف قبل الإرسال',
-  current:'بريف برنامج العميل',sent:'اتبعت ✓ ده البريف اللي وصل للعميل'};
+ const titles={builder:'ملخص سريع قبل ما تبعت',assign:'راجع الملخص قبل الإرسال',
+  current:'ملخص برنامج العميل',sent:'اتبعت ✓ ده الملخص اللي وصل للعميل'};
  let foot='';
- if(mode==='builder')foot='<div class="row briefFoot"><button class="btn" '+A('briefToBuilder')+'>ارجع عدّل / ضيف تمارين</button>'+
-  '<button class="btn" '+A('copyBrief',mode)+'>انسخ البريف</button><span class="spacer"></span>'+
-  '<button class="btn gold" style="padding:13px 22px" '+A('briefToAssign')+'>تمام — اختار العميل وابعت ←</button></div>';
- else if(mode==='assign')foot='<div class="row briefFoot"><button class="btn" '+A('briefToBuilder')+'>ارجع عدّل / ضيف تمارين</button>'+
-  '<button class="btn" '+A('copyBrief',mode)+'>انسخ البريف</button>'+
-  (ctx.t&&waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت البريف واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
+ if(mode==='builder')foot='<div class="row briefFoot"><button class="btn" '+A('briefToBuilder')+'>ارجع عدّل</button>'+
+  '<button class="btn" '+A('copyBrief',mode)+'>انسخ الملخص</button><span class="spacer"></span>'+
+  '<button class="btn gold" style="padding:13px 22px" '+A('briefToAssign')+'>اختار العميل وابعت ←</button></div>';
+ else if(mode==='assign')foot='<div class="row briefFoot"><button class="btn" '+A('briefToBuilder')+'>ارجع عدّل</button>'+
+  '<button class="btn" '+A('copyBrief',mode)+'>انسخ الملخص</button>'+
+  (ctx.t&&waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
   '<span class="spacer"></span>'+
-  '<button class="btn gold" style="padding:13px 22px" '+A('confirmAssign')+'>تأكيد الإرسال لـ '+ctx.clients.length+' عميل ✓</button></div>';
- else if(mode==='sent')foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ البريف</button>'+
-  (waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت البريف واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
+  '<button class="btn gold" style="padding:13px 22px" '+A('confirmAssign')+'>ابعت لـ '+ctx.clients.length+' عميل ✓</button></div>';
+ else if(mode==='sent')foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ الملخص</button>'+
+  (waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
   '<span class="spacer"></span><button class="btn" '+A('briefViewTrainee',ctx.t.id)+'>شوف شاشة '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])+'</button>'+
   '<button class="btn pri" '+A('closeSheet')+'>تمام</button></div>';
- else foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ البريف</button>'+
+ else foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ الملخص</button>'+
   '<span class="spacer"></span><button class="btn pri" '+A('closeSheet')+'>تمام</button></div>';
  openSheet('<div class="row"><h2 style="margin:0;flex:1;min-width:180px">'+titles[mode]+'</h2>'+
  '<button class="iconBtn" '+A('closeSheet')+' aria-label="إغلاق">✕</button></div>'+
  '<p class="sub" style="margin:6px 0 12px">'+
- (mode==='assign'?'ده بالظبط الملخص اللي هيشوفه كل عميل عن جدوله: أيامه وتمارينه والمجموعات والعدات. راجعه، ولو تمام أكّد الإرسال.':
-  mode==='sent'?'البرنامج اتسند، والبريف ده ظاهر عند العميل في شاشته. ودوس «ابعت البريف واتساب» هيوصله على رقم الواتساب بتاعه بالتمارين وروابط فيديوهات الشرح.':
-  mode==='current'?'ملخص سريع لجدول العميل الحالي: أيامه وتمارينه والمجموعات والعدات.':
-  'ملخص سريع للجدول اللي خلصته: الأيام والتمارين والمجموعات والعدات، قبل ما تختار العميل وتبعت.')+'</p>'+
- (ctx.clients.length>1?'<div class="row" style="margin-bottom:12px"><span class="small" style="font-weight:800">بريف مين؟</span>'+
+ (mode==='assign'?'ده اللي هيشوفه العميل. راجعه، ولو تمام ابعت.':
+  mode==='sent'?'اتبعت ✓ وظاهر عند العميل. تقدر تبعته واتساب كمان.':
+  mode==='current'?'جدول العميل الحالي بسرعة.':
+  'راجع جدولك قبل ما تبعت.')+'</p>'+
+ (ctx.clients.length>1?'<div class="row" style="margin-bottom:12px"><span class="small" style="font-weight:800">ملخص مين؟</span>'+
   ctx.clients.map(c=>'<button class="chip '+(ctx.t&&c.id===ctx.t.id?'on':'')+'" '+A('briefClient',mode,c.id)+'>'+c.name+'</button>').join('')+
-  '<span class="small">كل عميل هيوصله بريفه باسمه وهدفه.</span></div>':'')+
+  '<span class="small">كل عميل هيوصله ملخصه باسمه.</span></div>':'')+
  briefHtml(ctx.p,ctx.t,ctx.opts)+foot);
 }
 function copyBrief(mode,traineeId){
  const ctx=briefContext(mode,traineeId);
  const text=briefText(ctx.p,ctx.t,ctx.opts);
- const done=()=>toast('اتنسخ البريف — الصقه في واتساب أو أي مكان');
- const fail=()=>toast('النسخ ما اشتغلش في المتصفح ده — البريف قدامك تقدر تنقله يدويًا');
+ const done=()=>toast('اتنسخ الملخص — الصقه في واتساب أو أي مكان');
+ const fail=()=>toast('النسخ ما اشتغلش في المتصفح ده — الملخص قدامك تقدر تنقله يدويًا');
  if(navigator.clipboard&&navigator.clipboard.writeText){
   navigator.clipboard.writeText(text).then(done).catch(()=>copyFallback(text,done,fail));
  }else copyFallback(text,done,fail);
@@ -2223,20 +2223,20 @@ function copyFallback(text,done,fail){
 function refreshAssignBrief(){
  const el=document.getElementById('assignBrief');if(!el)return;
  const ctx=briefContext('assign');
- el.innerHTML=progTotal(ctx.p)===0?'<p class="sub" style="text-align:center;padding:10px">مفيش بريف لسه — البريف بيطلع من الجدول اللي انت تعمله، وانت لسه ما عملتش جدول.</p>'
+ el.innerHTML=progTotal(ctx.p)===0?'<p class="sub" style="text-align:center;padding:10px">لسه مفيش جدول.</p>'
   :ctx.t?briefHtml(ctx.p,ctx.t,ctx.opts)
-  :'<p class="sub" style="text-align:center;padding:10px">اختار عميل من فوق عشان يظهر البريف السريع بتاعه هنا.</p>';
+  :'<p class="sub" style="text-align:center;padding:10px">اختار عميل من فوق عشان يظهر ملخص الجدول بتاعه هنا.</p>';
 }
 function vAssign(){
  const p=S.builder,total=p.days.reduce((s,d)=>s+d.items.length,0);
  const ctx=briefContext('assign');
  const bc=builderClient();
- return '<h1>راجع وابعت الجدول اللي عملته</h1><p class="sub" style="margin-bottom:6px">'+(total
-  ?'جدولك «'+esc(p.name)+'»'+(bc?' اللي عملته لـ '+esc(bc.name):'')+' ('+p.days.length+' أيام، '+total+' تمرين، '+p.weeks+' أسابيع). اختار مين يستلمه، راجع البريف، ولو عايز تضيف أو تعدّل أي تمرين ارجع للمنشئ — الجدول بتاعك لحد ما تدوس إرسال.'
-  :'لسه ما عملتش جدول يتبعت. مفيش برنامج جاهز هيتبعت من نفسه — ابنِ جدول العميل بنفسك الأول، وبعدها هتلاقي البريف والإرسال هنا.')+'</p>'+
- (total?'':'<section class="card" style="margin-bottom:6px"><div class="row"><p class="sub" style="flex:1;min-width:200px;margin:0">اختار العميل من تحت ودوس «اعمل له جدول»، أو افتح المنشئ واختار العميل من فوق.</p><button class="btn pri" '+A('go','builder')+'>افتح المنشئ وابنِ الجدول ←</button></div></section>')+
- jumpBar([['as-who','مين هيستلم'],['as-details','تفاصيل الإرسال'],['as-brief','البريف السريع'],['as-new','متدرب جديد']])+
- secHead(1,'مين هيستلم؟','اختار عميل واحد أو أكتر — دوس على الكارت للتحديد أو الإلغاء.','as-who')+
+ return '<h1>راجع وابعت</h1><p class="sub" style="margin-bottom:6px">'+(total
+  ?'جدولك «'+esc(p.name)+'»'+(bc?' اللي عملته لـ '+esc(bc.name):'')+' ('+p.days.length+' أيام، '+total+' تمرين، '+p.weeks+' أسابيع). اختار مين يستلمه وراجع الملخص — مفيش حاجة هتتبعت غير لما تدوس إرسال.'
+  :'لسه مفيش جدول. اعمله الأول، وبعدين ابعته من هنا.')+'</p>'+
+ (total?'':'<section class="card" style="margin-bottom:6px"><div class="row"><p class="sub" style="flex:1;min-width:200px;margin:0">اختار عميل واعمل له جدول.</p><button class="btn pri" '+A('go','builder')+'>اعمل جدول ←</button></div></section>')+
+ jumpBar([['as-who','مين هيستلم'],['as-details','تفاصيل'],['as-brief','ملخص الجدول'],['as-new','متدرب جديد']])+
+ secHead(1,'مين هيستلم؟','دوس على عميل تختاره.','as-who')+
  '<div class="grid two">'+trainees.map(t=>{
   const on=S.assignSel.includes(t.id);
   return '<button class="card selCard '+(on?'on':'')+'" '+A('toggleAssign',t.id)+'><div class="row">'+
@@ -2244,31 +2244,31 @@ function vAssign(){
   '<div style="flex:1;min-width:120px"><h3 style="margin:0">'+t.name+'</h3><span class="small">'+t.goal+' • '+t.level+' • '+t.days+' أيام</span>'+
   '<span class="small" style="display:block">'+esc(t.constraint)+'</span></div></div></button>'}).join('')+'</div>'+
  '<div class="row" style="margin-top:12px">'+(S.assignSel.length===1
-  ?'<button class="btn pri" '+A('buildFor',S.assignSel[0])+'>اعمل / عدّل جدول '+esc((trainees.find(x=>x.id===S.assignSel[0])||{}).name||'')+' بنفسك</button>'
-  :'<span class="small">حدّد عميل واحد عشان تعمل له جدوله بنفسك، أو حدّد أكتر لو نفس الجدول اللي عملته هيروح لهم كلهم.</span>')+'</div>'+
- secHead(2,'تفاصيل الإرسال','تاريخ البداية والمدة ورسالتك للعميل — وكلها بتظهر في البريف.','as-details')+
+  ?'<button class="btn pri" '+A('buildFor',S.assignSel[0])+'>اعمل جدول '+esc((trainees.find(x=>x.id===S.assignSel[0])||{}).name||'')+'</button>'
+  :'<span class="small">عميل واحد لجدول خاص، أو أكتر لنفس الجدول.</span>')+'</div>'+
+ secHead(2,'تفاصيل','البداية والمدة ورسالتك للعميل — وكلها بتظهر في الملخص.','as-details')+
   '<section class="card"><div class="formGrid">'+
  '<div class="field"><label class="f">تاريخ البداية</label><input class="inp" type="date" value="'+S.assignDate+'" '+ACh('assignDate')+'></div>'+
  '<div class="field"><label class="f">المدة (أسابيع)</label><input class="inp" type="number" min="1" max="16" value="'+S.assignWeeks+'" '+ACh('assignWeeks')+'></div></div>'+
- '<label class="f" style="margin-top:12px">رسالة منك للعميل</label>'+
+ '<label class="f" style="margin-top:12px">رسالتك للعميل</label>'+
  '<textarea class="inp" rows="3" '+ACh('assignMsg')+'>'+esc(S.assignMsg)+'</textarea></section>'+
- secHead(3,'البريف السريع','ده ملخص الجدول اللي هيوصل للعميل: أيامه وتمارينه والمجموعات والعدات، من غير شرح طويل.','as-brief')+
+ secHead(3,'ملخص الجدول','اللي هيوصل للعميل.','as-brief')+
  '<section class="card"><div id="assignBrief">'+
- (!total?'<p class="sub" style="text-align:center;padding:10px">مفيش بريف لسه — البريف بيطلع من الجدول اللي انت تعمله، وانت لسه ما عملتش جدول.</p>'
+ (!total?'<p class="sub" style="text-align:center;padding:10px">لسه مفيش جدول.</p>'
   :ctx.t?briefHtml(ctx.p,ctx.t,ctx.opts)
-  :'<p class="sub" style="text-align:center;padding:10px">اختار عميل من فوق عشان يظهر البريف السريع بتاعه هنا.</p>')+
+  :'<p class="sub" style="text-align:center;padding:10px">اختار عميل من فوق عشان يظهر ملخص الجدول بتاعه هنا.</p>')+
  '</div>'+
- '<div class="noteBox" style="margin-top:12px">في التجربة دي الإرسال بيحدّث حساب المتدرب جوه الجلسة: بدّل لحسابه بعد الإرسال وهتلاقي البرنامج والبريف ظهروا عنده. في الحسابات الحقيقية هيوصلوا لموبايله مع إشعار.</div>'+
+ '<div class="noteBox" style="margin-top:12px">بعد الإرسال بدّل لحساب المتدرب وشوف البرنامج عنده.</div>'+
  '<div class="row" style="margin-top:14px">'+(total
-  ?'<button class="btn" '+A('briefToBuilder')+'>عدّل / ضيف تمارين في الجدول</button>'+
-   '<button class="btn" '+A('copyBrief','assign')+'>انسخ البريف</button>'+
+  ?'<button class="btn" '+A('briefToBuilder')+'>ارجع عدّل الجدول</button>'+
+   '<button class="btn" '+A('copyBrief','assign')+'>انسخ الملخص</button>'+
    S.assignSel.map(id=>{const c=trainees.find(x=>x.id===id);
-     return c&&waNum(c.whatsapp)?waBtn(c.whatsapp,briefText(S.builder,c,{start:S.assignDate,weeks:S.assignWeeks,msg:S.assignMsg}),'ابعت البريف واتساب لـ '+esc(c.name.split(' ')[0]))
-       :c?'<span class="tag y">رقم واتساب '+esc(c.name.split(' ')[0])+' مش متسجل — حطه من ملفه عشان تبعتله البريف واتساب</span>':''}).join('')+
+     return c&&waNum(c.whatsapp)?waBtn(c.whatsapp,briefText(S.builder,c,{start:S.assignDate,weeks:S.assignWeeks,msg:S.assignMsg}),'ابعت الملخص واتساب لـ '+esc(c.name.split(' ')[0]))
+       :c?'<span class="tag y">رقم واتساب '+esc(c.name.split(' ')[0])+' مش متسجل — حطه من ملفه عشان تبعتله الملخص واتساب</span>':''}).join('')+
    '<span class="spacer"></span>'+
-   '<button class="btn gold" style="padding:15px 26px;font-size:15px" '+A('openBrief','assign')+'>راجع البريف وابعت لـ '+S.assignSel.length+' عميل ←</button>'
-  :'<button class="btn pri" style="padding:15px 26px;font-size:15px" '+A('go','builder')+'>ابنِ الجدول بنفسك الأول ←</button>')+'</div></section>'+
- secHead(4,'متدرب جديد','لسه معندوش حساب؟ اعمل له حساب باسم مستخدم وكلمة سر مؤقتة.','as-new')+
+   '<button class="btn gold" style="padding:15px 26px;font-size:15px" '+A('openBrief','assign')+'>راجع الملخص وابعت لـ '+S.assignSel.length+' عميل ←</button>'
+  :'<button class="btn pri" style="padding:15px 26px;font-size:15px" '+A('go','builder')+'>اعمل الجدول الأول ←</button>')+'</div></section>'+
+ secHead(4,'متدرب جديد','اعمل دعوة أو حساب جاهز.','as-new')+
  '<section class="card">'+inviteHtml()+'</section>';
 }
 function toggleAssign(id){const i=S.assignSel.indexOf(id);
@@ -2278,11 +2278,11 @@ function toggleAssign(id){const i=S.assignSel.indexOf(id);
 function confirmAssign(){
  if(!S.assignSel.length){toast('اختار عميل واحد على الأقل الأول');return}
  if(progTotal(S.builder)===0){closeSheet();go('builder');
-  toast('لسه ما عملتش جدول — ضيف تمارينك بنفسك الأول، ومفيش حاجة هتتبعت من نفسها');return}
+  toast('لسه مفيش جدول — ضيف تمارينك بنفسك الأول، ومفيش حاجة هتتبعت من نفسها');return}
  const emptyDay=S.builder.days.find(d=>!d.items.length);
  if(emptyDay){S.bDay=S.builder.days.indexOf(emptyDay);closeSheet();go('builder');
   jumpTo('b-items');
-  toast('يوم «'+emptyDay.name+'» فاضي من غير تمارين — ضيف تمارينه أو احذف اليوم قبل الإرسال');return}
+  toast('يوم «'+emptyDay.name+'» فاضي — ضيف تمارينه أو احذفه');return}
  const names=[],firstId=S.assignSel[0];
  S.assignSel.forEach(id=>{const t=trainees.find(x=>x.id===id);
   t.program=clone(S.builder);t.program.weeks=S.assignWeeks;t.days=S.builder.days.length;t.programSent=true;
@@ -2308,18 +2308,18 @@ function vTrainee(){
  const isOwn=S.account&&S.account.role==='trainee';
  if(t.programSent===false){
   return (isOwn
-   ?'<h1>حسابك يا '+esc(String(t.name||'المتدرب').split(' ')[0])+'</h1><p class="sub" style="margin-bottom:6px">انت مرتبط بمدربك '+esc(S.coachProfile.name)+'، وده حسابك انت بس: برنامجك وأكلك وتسجيلاتك هيظهروا هنا أول ما مدربك يعتمد ويبعت.</p>'
-   :'<h1>معاينة حساب '+esc(t.name)+'</h1><p class="sub" style="margin-bottom:6px">دي شاشته كمتدرب من حسابك كمدرب. هو فعّل حسابه وارتبط بيك، ولسه مستني تبعتله برنامجه.</p>')+
+   ?'<h1>حسابك يا '+esc(String(t.name||'المتدرب').split(' ')[0])+'</h1><p class="sub" style="margin-bottom:6px">مدربك '+esc(S.coachProfile.name)+'. برنامجك وأكلك هيظهروا هنا أول ما يبعت.</p>'
+   :'<h1>معاينة حساب '+esc(t.name)+'</h1><p class="sub" style="margin-bottom:6px">دي شاشته. لسه مستني تبعتله برنامجه.</p>')+
   journeyHtml()+
   '<section class="card waitCard" style="margin-top:14px"><span class="bigIco">'+railIcon('mail',32)+'</span>'+
-  '<h2>مستني برنامج مدربك</h2>'+
-  '<p class="sub" style="max-width:520px;margin:0 auto">حسابك جاهز ومربوط بـ '+esc(S.coachProfile.name)+'. أول ما يقيّمك ويختار تقسيمتك ويبعت البرنامج، هيظهر هنا: بريف جدولك، تمرين النهارده بشرح كل حركة، وخطة أكلك.</p>'+
+  '<h2>مستني برنامجك</h2>'+
+  '<p class="sub" style="max-width:520px;margin:0 auto">حسابك جاهز ومدربك '+esc(S.coachProfile.name)+'. أول ما يبعت البرنامج هيظهر هنا مع خطة أكلك.</p>'+
   '<div class="row" style="justify-content:center;margin-top:16px">'+
   (isOwn&&waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'. مستني برنامجي، في أي حاجة محتاجها مني؟','كلّم الكابتن واتساب'):'')+
-  (isOwn?'<button class="btn gold" '+A('realRefresh')+'>حدّث — شوف برنامجي وصل ولا لسه</button>'
-        :'<button class="btn gold" '+A('buildFor',t.id)+'>اعمل له جدول بنفسك</button>')+
-  '<button class="btn" '+A('go','lib')+'>اتفرج على مكتبة التمارين</button></div></section>'+
-  secHead(1,'تغذيتك','هتظهر هنا أول ما المدرب يعتمدها ويبعتها.','tr-food')+nutritionCard(t);
+  (isOwn?'<button class="btn gold" '+A('realRefresh')+'>حدّث — وصل برنامجي؟</button>'
+        :'<button class="btn gold" '+A('buildFor',t.id)+'>اعمل له جدول</button>')+
+  '<button class="btn" '+A('go','lib')+'>اتفرج على المكتبة</button></div></section>'+
+  secHead(1,'تغذيتك','هتظهر هنا أول ما مدربك يبعتها.','tr-food')+nutritionCard(t);
  }
  const dayIdx=Math.min(Math.max(0,Number(S.traineeDayIdx)||0),t.program.days.length-1);S.traineeDayIdx=dayIdx;
  const day=t.program.days[dayIdx];
@@ -2327,39 +2327,39 @@ function vTrainee(){
  const pct=day.items.length?Math.round(doneCount/day.items.length*100):0;
  const weekNames=['السبت','الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة'];
  return (isOwn
-  ?'<h1>حسابك يا '+esc(String(t.name||'المتدرب').split(' ')[0])+'</h1><p class="sub" style="margin-bottom:6px">ده حسابك الشخصي، ومدربك '+esc(S.coachProfile.name)+' هو اللي بعتلك البرنامج ده. سجل تمرينك وأكلك ووزنك هنا، وهو هيشوف تقدمك في ملفك عنده.</p>'
-  :'<h1>معاينة حساب المتدرب</h1><p class="sub" style="margin-bottom:6px">دي بالظبط الشاشة اللي المتدرب بيشوفها في حسابه لما تبعتله البرنامج. جرّب تسجل وتكمل تمرين، وبعدين ارجع للوحة المدرب وشوف التقدم اتحدّث.</p>')+
+  ?'<h1>حسابك يا '+esc(String(t.name||'المتدرب').split(' ')[0])+'</h1><p class="sub" style="margin-bottom:6px">مدربك '+esc(S.coachProfile.name)+' بعتلك البرنامج ده. سجل تمرينك وأكلك ووزنك هنا.</p>'
+  :'<h1>معاينة حساب المتدرب</h1><p class="sub" style="margin-bottom:6px">دي شاشة المتدرب بالظبط. جرّب تسجل تمرين، وارجع شوف تقدمه.</p>')+
  journeyHtml()+
  (isOwn?'':'<div class="row" style="margin:14px 0 6px"><span class="small" style="font-weight:800">بتعاين حساب مين؟</span>'+
   trainees.map(x=>'<button class="chip '+(x.id===t.id?'on':'')+'" '+A('selTrainee',x.id)+'>'+x.name+'</button>').join('')+'</div>')+
- jumpBar([['tr-week','أسبوعك وتمرين النهارده'],['tr-brief','بريف برنامجك'],['tr-food','تغذيتك'],['tr-ex','تمارين النهارده'],['tr-finish','إنهاء اليوم']])+
- secHead(1,'أسبوعك وتمرين النهارده','','tr-week')+
+ jumpBar([['tr-week','تمرين النهارده'],['tr-brief','ملخص جدولك'],['tr-food','تغذيتك'],['tr-ex','تمارين النهارده'],['tr-finish','إنهاء اليوم']])+
+ secHead(1,'تمرين النهارده','','tr-week')+
  '<section class="card hero"><div class="row"><div class="avatar">'+initials(t.name)+'</div>'+
  '<div style="flex:1;min-width:150px"><h2 style="margin:0">أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'</h2>'+
  '<span class="small">برنامجك: '+esc(t.program.name)+' • هدفك: '+t.goal+'</span></div>'+
  '<span class="tag '+(S.dayCompleted[t.id]?'g':'y')+'">'+(S.dayCompleted[t.id]?'يوم النهارده خلص ✓':'تمرين النهارده')+'</span></div>'+
  (isOwn?(waNum(coachWa())?'<div class="row" style="margin-top:12px">'+waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'.','كلّم الكابتن واتساب','sm')+
    '<span class="small">رقم الكابتن اللي دخل بيه — كلمه على طول من هنا</span></div>'
-  :'<div class="row" style="margin-top:12px">'+waPromptBtn('كلّم الكابتن واتساب','الكابتن لسه ما حطش رقم الواتساب بتاعه في التطبيق — أول ما يحطه في حسابه الزرار ده هيفتح محادثته على طول')+'</div>'):'')+
+  :'<div class="row" style="margin-top:12px">'+waPromptBtn('كلّم الكابتن واتساب','مدربك لسه ما حطش رقمه.')+'</div>'):'')+
  '<h3 style="margin:14px 0 4px">'+esc(day.name)+'</h3>'+
  '<div class="row"><span class="small" style="font-weight:800">أنجزت '+doneCount+' من '+day.items.length+' تمارين ('+pct+'٪)</span><span class="spacer"></span><span class="small">التزامك: '+t.adherence+'٪</span></div>'+
  '<div class="bar" style="margin-top:6px"><i style="width:'+pct+'%"></i></div>'+
- '<h3 style="margin:16px 0 8px">اختار يوم تمرين النهارده</h3><div class="row">'+t.program.days.map((d,i)=>'<button class="chip'+(i===dayIdx?' on':'')+'" '+A('traineeDay',i)+'>'+esc(d.name)+'</button>').join('')+'</div>'+
+ '<h3 style="margin:16px 0 8px">اختار اليوم</h3><div class="row">'+t.program.days.map((d,i)=>'<button class="chip'+(i===dayIdx?' on':'')+'" '+A('traineeDay',i)+'>'+esc(d.name)+'</button>').join('')+'</div>'+
  '<h3 style="margin:16px 0 8px">أسبوعك</h3><div class="week">'+weekNames.map((w,i)=>{
    const train=t.trainDays.includes(i),done=t.weekDone[i];
    return '<div class="'+(done?'doneW':train?'train':'')+'">'+w+'<br>'+(done?'✓ خلص':train?'تمرين':'راحة')+'</div>'}).join('')+'</div></section>'+
- secHead(2,'بريف برنامجك','جدولك كله في نظرة سريعة: أيامك وتمارينك والمجموعات والعدات.','tr-brief')+
+ secHead(2,'ملخص جدولك','جدولك كله بسرعة: أيامك وتمارينك والمجموعات والعدات.','tr-brief')+
  '<section class="card">'+briefHtml(t.program,t,t.briefMeta?{start:t.briefMeta.start,weeks:t.briefMeta.weeks,msg:t.briefMeta.msg}:{})+'</section>'+
- secHead(3,'تغذيتك','سعراتك ووجباتك والتزامك ووزنك.','tr-food')+
+ secHead(3,'تغذيتك','وجباتك ووزنك.','tr-food')+
  nutritionCard(t)+
- secHead(4,'تمارين النهارده','سجل الوزن والعدات لكل مجموعة وعلّم عليها أول بأول.','tr-ex')+
+ secHead(4,'تمارين النهارده','سجل كل مجموعة وعلّم عليها أول بأول.','tr-ex')+
  '<div class="grid">'+day.items.map((it,i)=>traineeItem(t,it,i)).join('')+'</div>'+
- secHead(5,'إنهاء اليوم','قول للمدرب اتمرنت إيه وحسيت بإيه: المجهود والتعب والألم والطاقة.','tr-finish')+
- '<section class="card"><h2>خلصت التمرين؟ قولي حسيت بإيه</h2>'+
- '<p class="sub">التمارين والمجموعات والعدات والأوزان اللي سجلتها فوق هتتبعت مع إحساسك للمدرب. كل الخانات سريعة وتقدر تعدلها وتبعت تحديث.</p>'+
+ secHead(5,'إنهاء اليوم','قول لمدربك حسيت بإيه.','tr-finish')+
+ '<section class="card"><h2>حسيت بإيه؟</h2>'+
+ '<p class="sub">تسجيلك وإحساسك هيوصلوا لمدربك. تقدر تعدّل وتبعت تاني.</p>'+
  '<div class="grid two">'+
- '<div class="field"><label class="f">المجهود RPE (1 لـ 10): <b id="rpeVal" style="color:#fff">'+S.session.rpe+'</b></label>'+
- '<input type="range" min="1" max="10" value="'+S.session.rpe+'" style="width:100%;min-height:44px;accent-color:#8b5cf6" '+AIn('sessionRpe')+' aria-label="المجهود RPE"></div>'+
+ '<div class="field"><label class="f">المجهود (1 لـ 10): <b id="rpeVal" style="color:#fff">'+S.session.rpe+'</b></label>'+
+ '<input type="range" min="1" max="10" value="'+S.session.rpe+'" style="width:100%;min-height:44px;accent-color:#8b5cf6" '+AIn('sessionRpe')+' aria-label="المجهود"></div>'+
  '<div class="field"><label class="f">التعب العام (1 لـ 10): <b id="fatigueVal" style="color:#fff">'+S.session.fatigue+'</b></label>'+
  '<input type="range" min="1" max="10" value="'+S.session.fatigue+'" style="width:100%;min-height:44px;accent-color:#8b5cf6" '+AIn('sessionRange','fatigue','fatigueVal')+' aria-label="التعب العام"></div>'+
  '<div class="field"><label class="f">شدة الألم (0 لـ 10): <b id="painLevelVal" style="color:#fff">'+S.session.painLevel+'</b></label>'+
@@ -2375,10 +2375,10 @@ function vTrainee(){
  '<div class="field"><label class="f">نومك امبارح</label><select class="inp" '+ACh('sessionField','sleep')+'>'+
  ['','نمت كويس','نوم متوسط','نمت وحش','ما نمتش كفاية'].map(x=>'<option value="'+x+'"'+(S.session.sleep===x?' selected':'')+'>'+(x||'اختار (اختياري)')+'</option>').join('')+'</select></div>'+
  '</div>'+
- '<label class="f">ملحوظة حرة للمدرب</label><textarea class="inp" rows="2" placeholder="مثال: آخر مجموعة كانت تقيلة بس تمام" '+ACh('sessionNote')+'>'+esc(S.session.note)+'</textarea>'+
- '<button class="btn pri" style="width:100%;margin-top:14px;padding:15px;font-size:15px" '+A('completeDay',t.id)+'>'+(S.dayCompleted[t.id]?'ابعت تحديث تاني للمدرب':'إنهاء اليوم وإرسال للمدرب ✓')+'</button>'+
+ '<label class="f">ملحوظة لمدربك</label><textarea class="inp" rows="2" placeholder="مثال: آخر مجموعة كانت تقيلة بس تمام" '+ACh('sessionNote')+'>'+esc(S.session.note)+'</textarea>'+
+ '<button class="btn pri" style="width:100%;margin-top:14px;padding:15px;font-size:15px" '+A('completeDay',t.id)+'>'+(S.dayCompleted[t.id]?'ابعت تحديث لمدربي':'خلصت — ابعت لمدربي ✓')+'</button>'+
  (isOwn&&waNum(coachWa())?'<div style="margin-top:10px">'+waBtn(coachWa(),
-   'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. خلصت تمرين النهارده ('+esc(day.name)+') — المجهود RPE '+S.session.rpe+'/10، التعب '+S.session.fatigue+'/10.'+
+   'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. خلصت تمرين النهارده ('+esc(day.name)+') — المجهود '+S.session.rpe+'/10، التعب '+S.session.fatigue+'/10.'+
    (S.session.painLevel?' في ألم '+(S.session.painPlace||'')+' '+S.session.painLevel+'/10.':' مفيش ألم.')+(S.session.note?' ملحوظتي: '+S.session.note:''),
    'ابعت ملخص اليوم للكابتن واتساب','')+'</div>':'')+
  '</section>';
@@ -2476,41 +2476,41 @@ function vTDetail(){
  const t=trainees.find(x=>x.id===S.detailTrainee)||trainees[0];
  const maxV=Math.max.apply(null,t.vol);
  return '<button class="btn sm ghost" '+A('go','dash')+'>→ رجوع للرئيسية</button>'+
- jumpBar([['td-overview','نظرة سريعة'],['td-adherence','الالتزام والأرقام'],['td-volume','حجم التدريب'],['td-logs','التسجيلات'],['td-notes','الملحوظات']])+
+ jumpBar([['td-overview','نظرة سريعة'],['td-adherence','الأرقام'],['td-volume','حجم التدريب'],['td-logs','التسجيلات'],['td-notes','الملحوظات']])+
  secHead(1,'نظرة سريعة','','td-overview')+
  '<section class="card hero"><div class="row"><div class="avatar">'+initials(t.name)+'</div>'+
  '<div style="flex:1;min-width:160px"><h1 style="font-size:24px">'+t.name+'</h1>'+
  '<span class="small">'+t.goal+' • '+t.level+' • '+t.days+' أيام/أسبوع • '+esc(t.constraint)+'</span></div>'+adhTag(t.adherence)+'</div>'+
   '<div class="row" style="margin-top:14px">'+
   (waNum(t.whatsapp)?waBtn(t.whatsapp,'أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'، أنا '+S.coachProfile.name+'.','كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','sm')
-                    :waPromptBtn('كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','رقم واتساب '+t.name+' لسه مش متسجل — اكتبه في خانة «رقم واتساب المتدرب» تحت واحفظه، وبعدها الزرار هيفتح محادثته على طول'))+
+                    :waPromptBtn('كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','رقم واتساب '+t.name+' لسه ما حطش رقمه — حطه تحت واحفظ.'))+
   '</div><div class="row" style="margin-top:10px"><div class="field" style="flex:1;min-width:190px"><label class="f" for="traineeWaInp">رقم واتساب المتدرب (اللي دخل بيه)</label>'+
   '<input class="inp" id="traineeWaInp" type="tel" placeholder="0100…" value="'+esc(t.whatsapp||'')+'" autocomplete="off"></div>'+
   '<button class="btn wa sm" style="margin-top:18px" '+A('saveTraineeWa',t.id)+'>احفظ الرقم</button></div>'+
   '<div class="row" style="margin-top:14px">'+(t.programSent===false
-  ?'<button class="btn pri" '+A('buildFor',t.id)+'>اعمل له جدول بنفسك</button>'+
-   '<button class="btn" '+A('previewAs',t.id)+'>شوف شاشته كمتدرب</button>'+
-   '<span class="tag y">لسه مفيش جدول ولا بريف — انت اللي هتعمله</span>'
+  ?'<button class="btn pri" '+A('buildFor',t.id)+'>اعمل له جدول</button>'+
+   '<button class="btn" '+A('previewAs',t.id)+'>شاشته كمتدرب</button>'+
+   '<span class="tag y">لسه مفيش جدول ولا ملخص — انت اللي هتعمله</span>'
   :'<button class="btn pri" '+A('adjustFor',t.id)+'>عدّل أسبوعه الجاي</button>'+
-   '<button class="btn" '+A('previewAs',t.id)+'>شوف شاشته كمتدرب</button>'+
-   '<button class="btn" '+A('openBrief','current',t.id)+'>بريف برنامجه</button>'+
+   '<button class="btn" '+A('previewAs',t.id)+'>شاشته كمتدرب</button>'+
+   '<button class="btn" '+A('openBrief','current',t.id)+'>ملخص برنامجه</button>'+
    '<button class="btn gold" '+A('assignFor',t.id)+'>ابعتله برنامج جديد</button>')+'</div></section>'+
- secHead(2,'الالتزام والأرقام','تمرين وتغذية واشتراك وأقوى أرقامه.','td-adherence')+
+ secHead(2,'الأرقام','تمرين وأكل واشتراك.','td-adherence')+
  '<div class="grid two">'+
- '<section class="card"><h2>الالتزام والاشتراك</h2>'+
+ '<section class="card"><h2>الاشتراك</h2>'+
  '<div class="row"><span class="small" style="font-weight:800">الالتزام '+t.adherence+'٪</span><span class="spacer"></span><span class="small">آخر تمرين: '+t.last+'</span></div>'+
  '<div class="bar" style="margin:8px 0"><i style="width:'+t.adherence+'%"></i></div>'+
  '<div class="row"><span class="small" style="font-weight:800">التزام التغذية '+(t.nutriAdh||0)+'٪</span><span class="spacer"></span><span class="small">'+(t.nutrition&&t.nutrition.sent?t.nutrition.cal+' سعرة • بروتين '+t.nutrition.protein+'جم':'لسه مفيش خطة تغذية مبعوتة')+'</span></div>'+
  '<div class="bar" style="margin:8px 0"><i style="width:'+(t.nutriAdh||0)+'%;background:linear-gradient(90deg,var(--gold),var(--green))"></i></div>'+
- '<button class="btn sm" style="margin-bottom:8px" '+A('aiFor',t.id)+'>افتح المساعد الذكي لمتدربك</button>'+
- '<div class="kv"><span>البرنامج الحالي</span><b>'+(t.programSent===false?'لسه ما اتعملش — مستني جدولك':esc(t.program.name)+' ('+t.program.weeks+' أسابيع)')+'</b></div>'+
+ '<button class="btn sm" style="margin-bottom:8px" '+A('aiFor',t.id)+'>افتح المساعد لمتدربك</button>'+
+ '<div class="kv"><span>برنامجه</span><b>'+(t.programSent===false?'مستني جدولك':esc(t.program.name)+' ('+t.program.weeks+' أسابيع)')+'</b></div>'+
  '<div class="kv"><span>حالة الاشتراك</span><b>'+t.sub+'</b></div>'+
  '<div class="kv"><span>موعد التجديد</span><b>'+t.due+'</b></div>'+
- '<h3 style="margin-top:14px">أقوى أرقامه (PR)</h3>'+t.prs.map(p=>'<div class="kv"><span style="color:var(--gold)">★</span><b>'+p+'</b></div>').join('')+'</section>'+
- '<section class="card" id="td-volume"><h2>حجم التدريب الأسبوعي</h2><p class="sub">مجموع المجموعات المنجزة آخر 6 أسابيع</p>'+
+ '<h3 style="margin-top:14px">أقوى أرقامه</h3>'+t.prs.map(p=>'<div class="kv"><span style="color:var(--gold)">★</span><b>'+p+'</b></div>').join('')+'</section>'+
+ '<section class="card" id="td-volume"><h2>تمرين الأسبوع</h2><p class="sub">مجموعات آخر 6 أسابيع</p>'+
  '<div class="bars">'+t.vol.map((v,i)=>'<div class="col"><span style="color:#fff;font-weight:900">'+v+'</span><i style="height:'+Math.round(v/maxV*72)+'px"></i><span>أسبوع '+(i+1)+'</span></div>').join('')+'</div></section>'+
- '<section class="card" id="td-logs"><h2>آخر التسجيلات</h2>'+t.logs.map(l=>'<div class="kv"><span>'+l.d+'</span><b style="text-align:left;max-width:72%">'+esc(l.txt)+'</b></div>').join('')+'</section>'+
- '<section class="card" id="td-notes"><h2>ملحوظات وملاحظات المتدرب</h2>'+
+ '<section class="card" id="td-logs"><h2>آخر تمرين</h2>'+t.logs.map(l=>'<div class="kv"><span>'+l.d+'</span><b style="text-align:left;max-width:72%">'+esc(l.txt)+'</b></div>').join('')+'</section>'+
+ '<section class="card" id="td-notes"><h2>ملحوظاته</h2>'+
  (t.feedback.length?t.feedback.map(f=>'<div class="noteBox" style="margin-bottom:8px">'+esc(f)+'</div>').join(''):'<p class="sub">لسه مفيش ملحوظات.</p>')+
  '<label class="f" style="margin-top:8px">ضيف ملحوظة متابعة</label>'+
  '<div class="row"><input class="inp" id="coachNote" placeholder="مثال: زوّد مجموعة ذراعين الأسبوع الجاي" style="flex:1;min-width:180px">'+
@@ -2519,7 +2519,7 @@ function vTDetail(){
 }
 function addCoachNote(id){const inp=$('#coachNote');const v=inp.value.trim();if(!v){toast('اكتب الملحوظة الأول');return}
  trainees.find(x=>x.id===id).feedback.unshift(v);render();toast('اتحفظت ملحوظة المتابعة')}
-/* ===== مساعد المدرب الذكي (تجريبي — حسابات بقواعد ثابتة في المعاينة) ===== */
+/* ===== المساعد (تجريبي — حسابات بقواعد ثابتة في المعاينة) ===== */
 const AI_PROFILES={
  t1:{sex:'ذكر',age:29,height:174,weight:92,bf:27,goal:'خسارة دهون',targetW:80,weeks:16,job:'مكتبي',steps:4500,trainDays:3,exp:'مبتدئ',equip:'جيم كامل',sleep:6.5,prefs:'بيحب الأكل البيتي',budget:'متوسطة',allergies:'لا يوجد',dislikes:'الكبدة',flags:[],medNotes:''},
  t2:{sex:'ذكر',age:25,height:180,weight:76,bf:13,goal:'بناء عضل',targetW:82,weeks:20,job:'حركة متوسطة',steps:8000,trainDays:4,exp:'متوسط',equip:'جيم كامل',sleep:7.5,prefs:'بياكل كل حاجة',budget:'عالية',allergies:'لا يوجد',dislikes:'السمك',flags:[],medNotes:''},
@@ -2630,8 +2630,8 @@ function aiTraining(t){
  const split=options[recIdx].name;
  const vol=p.exp==='مبتدئ'?'8–10 مجموعات لكل عضلة أسبوعيًا':p.exp==='متوسط'?'10–14 مجموعة لكل عضلة أسبوعيًا':'14–18 مجموعة لكل عضلة أسبوعيًا';
  const knee=p.flags.includes('ألم/إصابة')||/ركبة/.test(p.medNotes);
- const subs=knee?'بسبب الركبة، أي تقسيمة تختارها بدّل فيها: ليج برس برجلين عاليين بدل السكوات العميق، هيب ثرست وروماني بالدمبل للخلفية، ولانجز ثابت بمدى مريح أو يتشال خالص — زرار «بدّل» جنب كل تمرين في المنشئ بيعمل ده في ثانية.'
-  :'بدائل جاهزة لو جهاز مشغول أو تمرين مش عاجبك: بنش دمبل بدل البار، سحب كابل بدل العقلة، ليج برس بدل السكوات — بدّل من المنشئ على طول.';
+ const subs=knee?'بسبب الركبة، أي تقسيمة تختارها بدّل فيها: ليج برس برجلين عاليين بدل السكوات العميق، هيب ثرست وروماني بالدمبل للخلفية، ولانجز ثابت بمدى مريح أو يتشال خالص — بدّلها من زرار «بدّل» جنب التمرين.'
+  :'لو جهاز مشغول: بنش دمبل بدل البار، سحب كابل بدل العقلة، ليج برس بدل السكوات.';
  const prog=p.exp==='مبتدئ'?'تقدم خطي: زوّد عدات الأول، ولما توصل لأعلى المدى في كل المجموعات زوّد 2.5كجم.'
   :'تقدم مزدوج + ديلود كل 6–8 أسابيع (نص الحجم أسبوع) خصوصًا لو الأداء وقف أو النوم وحش.';
  return{split,options,vol,subs,prog,why:'الأقرب لحالته في رأيي «'+split+'» لأنه مناسب لـ '+p.trainDays+' أيام وخبرة '+p.exp+' وهدف «'+p.goal+'». بس دي مش التقسيمة الصح الوحيدة — قارن الاختيارات اللي تحت واختار اللي يناسب عميلك وذوقك انت كمدرب.'};
@@ -2657,12 +2657,12 @@ function splitOptionsHtml(tr,ctx){
    '<p>'+d.items.map(it=>((exById(it.exId)||{}).name||it.name||'تمرين')+' '+(it.sets||'')+'×'+esc(it.reps||'')).join(' • ')+'</p>'+
    '<button class="btn sm" style="margin-top:7px" '+A('addSplitDay',ctx,o.name,di)+'>+ خد اليوم ده بس وحطه في برنامجك</button></div>').join('')+'</div>':'')+
   '<div class="row"><button class="btn '+(picked?'gold':'pri')+' sm" style="flex:1" '+A('chooseSplit',ctx,o.name)+'>'+(picked?'✓ دي اختيارك — دوس تاني لو غيّرت رأيك':'اختار التقسيمة دي')+'</button></div>'+
-  '<button class="btn sm" '+A('openSplit',ctx,o.name)+'>افتحها في المنشئ وعدّل تمارينها</button>'+
-  (ctx==='assess'?'<button class="btn gold sm" style="width:100%;min-height:46px" '+A('assessInvite')+'>اعمل دعوة للعميل ده</button><p class="small" style="margin:0">التقسيمة اقتراح بس؛ مفيش حاجة هتتبعت قبل ما العميل يعمل حسابه وانت تعتمد وتبعت بنفسك.</p>':splitSendButtonHtml(ctx,o.name))+'</article>'}).join('');
+  '<button class="btn sm" '+A('openSplit',ctx,o.name)+'>افتحها وعدّلها</button>'+
+  (ctx==='assess'?'<button class="btn gold sm" style="width:100%;min-height:46px" '+A('assessInvite')+'>اعمل دعوة للعميل ده</button><p class="small" style="margin:0">اقتراح بس — مفيش حاجة هتتبعت غير لما تعتمد وتبعت بنفسك.</p>':splitSendButtonHtml(ctx,o.name))+'</article>'}).join('');
  const custom='<article class="card optCard customCard'+(pick==='custom'?' picked':'')+'">'+
   '<div class="row"><span class="tag c">حرية المدرب</span>'+(pick==='custom'?'<span class="tag g">✓ اختيارك</span>':'')+'</div>'+
   '<div><h3>ولا واحدة عجباك؟ اقترح انت يومك</h3><span class="en">Your own split, your own exercises</span></div>'+
-  '<p class="sub grow">انت المدرب وانت اللي شايف عميلك قدامك. ابنِ التقسيمة على ذوقك: سمّي الأيام زي ما تحب، وضيف أي تمرين من المكتبة ('+EXERCISES.length+' تمرين) بأي ترتيب. أو اخلط: خد يوم من اختيار ويوم من اختيار تاني من أزرار «خد اليوم ده بس» فوق.</p>'+
+  '<p class="sub grow">اعملها على ذوقك: سمّي الأيام وضيف أي تمرين ('+EXERCISES.length+' تمرين). أو اخلط أيام من اختيارات تانية.</p>'+
   '<button class="btn pri sm" '+A('customSplit',ctx,'empty')+'>ابدأ برنامج فاضي وضيف تمارينك</button>'+
   '<button class="btn sm" '+A('customSplit',ctx,'addDay')+'>ضيف يوم فاضي لبرنامجك الحالي</button>'+
   '<button class="btn sm ghost" '+A('customSplit',ctx,'library')+'>اتفرج على المكتبة واختار تمارينك</button></article>';
@@ -2670,7 +2670,7 @@ function splitOptionsHtml(tr,ctx){
  '<div class="optGrid">'+cards+custom+'</div>'+
  '<div class="kv" style="margin-top:14px"><span>الحجم الأسبوعي المقترح</span><b>'+tr.vol+'</b></div>'+
  '<p class="sub" style="margin-top:8px">'+tr.subs+'</p><p class="sub">'+tr.prog+'</p>'+
- '<p class="small" style="margin-top:9px">برنامجك الحالي في المنشئ: «'+esc((S.builder&&S.builder.name)||'برنامج جديد')+'» ('+((S.builder&&S.builder.days&&S.builder.days.length)||0)+' أيام). أي يوم تاخده من الاقتراحات هيتضاف له، وترتبه وتعدّله براحتك قبل ما يتبعت لحد.</p>';
+ '<p class="small" style="margin-top:9px">جدولك الحالي: «'+esc((S.builder&&S.builder.name)||'برنامج جديد')+'» ('+((S.builder&&S.builder.days&&S.builder.days.length)||0)+' أيام). أي يوم تاخده من الاقتراحات هيتضاف له، وترتبه وتعدّله براحتك قبل ما يتبعت لحد.</p>';
 }
 function refreshSplitCtx(ctx){if(ctx==='assess')assessRefresh();else render()}
 function chooseSplit(ctx,name){
@@ -2696,10 +2696,10 @@ function splitSendButtonHtml(ctx,name){
 }
 function prepareSplitProgramme(ctx,name){
  const t=ctx==='ai'?trainees.find(x=>x.id===S.aiTrainee):null;
- if(ctx!=='ai'||!t)return{error:'اختار متدرب مرتبط بيك الأول من «بيانات المتدرب» فوق، وبعدها دوس حفظ واعتماد وإرسال.'};
+ if(ctx!=='ai'||!t)return{error:'اختار متدرب من فوق الأول.'};
  const tpl=templateByName(name);
  if(!tpl||!tpl.days||!tpl.days.length||tpl.days.some(d=>!d.items||!d.items.length))
-  return{error:'التقسيمة دي فيها يوم فاضي أو مفيهاش تمارين، فمش هتتبعت. افتحها في المنشئ وضيف التمارين الأول.'};
+  return{error:'في يوم فاضي — ضيف تمارينه الأول.'};
  const programme=clone(tpl);
  programme.name=name+' — '+t.name;
  programme.weeks=(t.ai&&+t.ai.weeks)||tpl.weeks||6;
@@ -2740,12 +2740,12 @@ function addSplitDay(ctx,name,di){
  day.items.forEach(it=>it.uid='u'+Math.random().toString(36).slice(2,8));
  S.builder.days.push(day);markBuilt();
  refreshSplitCtx(ctx);
- toast('اتضاف «'+day.name+'» لبرنامجك — بقى '+S.builder.days.length+' أيام. اخلط يوم من اختيار تاني أو رتّبهم في المنشئ');
+ toast('اتضاف «'+day.name+'» لبرنامجك — بقى '+S.builder.days.length+' أيام. اخلط يوم من اختيار تاني أو رتّبهم');
 }
 function customSplit(ctx,mode){
  if(ctx==='assess')S.assessSplitPick='custom';else S.aiSplitPick='custom';
  const who=ctx==='assess'?(((S.assess&&S.assess.name)||'').trim()||'عميل جديد'):((trainees.find(x=>x.id===S.aiTrainee)||{}).name||'المتدرب');
- if(mode==='library'){go('lib');toast('اختار التمارين اللي تعجبك من المكتبة — وبعدها ارجع للمنشئ وضيفها في يومك');return}
+ if(mode==='library'){go('lib');toast('اختار تمارينك من المكتبة وضيفها في يومك');return}
  if(mode==='addDay'){if(ctx==='ai'&&S.builderFor!==S.aiTrainee)buildFor(S.aiTrainee);else go('builder');addMyDay();openPicker();return}
  S.builder=mkProg('برنامج '+who+' — تقسيمة المدرب','بناء عضل',6,
   [{name:'يوم من اختياري 1',items:[]},{name:'يوم من اختياري 2',items:[]},{name:'يوم من اختياري 3',items:[]}]);
@@ -2768,13 +2768,13 @@ function vAI(){
  S.aiTrainee=t.id;const p=ensureAiProfile(t),c=aiCalc(t),m=aiMeals(t,c),tr=aiTraining(t);
  const ed=t.aiEdit||{cal:c.cal,protein:c.protein,carbs:c.carbs,fat:c.fat,meals:m.meals.join('\n')};
  const medical=p.flags.length>0;
- return '<h1>مساعد المدرب الذكي <span class="tag y">تجريبي</span></h1>'+
- '<p class="sub" style="margin-bottom:6px">المساعد متقسم أقسام واضحة: بيانات المتدرب، التحليل والسعرات والوجبات، اقتراحات التمرين، سؤال سريع، وتشيك-إن أسبوعي. المساعد بيقترح بس — انت تختار التقسيمة وتعدّل التمارين وتعتمد قبل ما أي حاجة توصل للمتدرب، ومفيش إرسال تلقائي أبدًا.</p>'+
- jumpBar([['ai-data','بيانات المتدرب'],['ai-analysis','السعرات والوجبات'],['ai-training','اقتراحات التمرين'],['ai-ask','اسأل المساعد'],['ai-check','تشيك-إن أسبوعي']])+
+ return '<h1>المساعد <span class="tag y">تجريبي</span></h1>'+
+ '<p class="sub" style="margin-bottom:6px">المساعد يقترح، وانت تختار وتعتمد. مفيش إرسال تلقائي.</p>'+
+ jumpBar([['ai-data','بياناته'],['ai-analysis','الأكل'],['ai-training','اقتراحات التمرين'],['ai-ask','اسأل المساعد'],['ai-check','متابعة الأسبوع']])+
  '<label class="f" style="margin-top:10px">اختار المتدرب الأول</label>'+
  '<div class="row" style="margin-bottom:6px">'+trainees.map(x=>'<button class="chip '+(x.id===t.id?'on':'')+'" '+A('aiTrainee',x.id)+'>'+x.name+'</button>').join('')+'</div>'+
  (medical?'<div class="noteBox" style="margin-bottom:12px"><b>تنبيه طبي:</b> المتدرب عنده ('+p.flags.join('، ')+'). المساعد مش بيشخّص ولا بيوصف دوا أو مكملات، والخطة دي إرشادية بس — لازم مراجعة طبيب أو أخصائي تغذية علاجية مؤهل قبل الاعتماد.</div>':'')+
- secHead(1,'بيانات '+t.name,'الوزن والهدف ونمط الحياة والتفضيلات — أي تعديل هنا بيحدّث التحليل تحت على طول.','ai-data')+
+ secHead(1,'بيانات '+t.name,'أي تعديل هنا بيحدّث اللي تحت.','ai-data')+
  '<section class="card"><h2>بيانات '+t.name+'</h2><div class="formGrid">'+
  aiSel('sex','الجنس',['ذكر','أنثى'])+aiNum('age','العمر',12,90)+aiNum('height','الطول (سم)',120,220)+aiNum('weight','الوزن (كجم)',35,250)+aiNum('bf','نسبة الدهون ٪ (اختياري)',3,60)+
  aiSel('goal','الهدف',['خسارة دهون','بناء عضل','إعادة تكوين','أداء وقوة'])+aiNum('targetW','الوزن المستهدف (كجم)',35,250)+aiNum('weeks','المدة (أسابيع)',2,52)+
@@ -2785,68 +2785,68 @@ function vAI(){
  aiTxt('medNotes','ملحوظات طبية/إصابات','مثال: ركبة حساسة')+'</div>'+
  '<label class="f" style="margin-top:12px">علامات طبية (لو موجودة)</label><div class="row">'+
  MED_FLAGS.map(f=>'<button class="chip '+(p.flags.includes(f)?'on':'')+'" '+A('aiFlag',f)+'>'+f+'</button>').join('')+'</div></section>'+
- secHead(2,'التحليل والسعرات والوجبات','الحسابات والوجبات المقترحة، عدّلها واعتمدها وبعدين ابعتها.','ai-analysis')+
- '<section class="card hero"><h2>تحليل المساعد</h2>'+
+ secHead(2,'التحليل والأكل','عدّل واعتمد وبعدين ابعت.','ai-analysis')+
+ '<section class="card hero"><h2>رأي المساعد</h2>'+
  '<div class="grid stats">'+stat(c.bmi,'BMI')+stat(c.bmr,'BMR سعرة')+stat(c.tdee,'احتياجه اليومي TDEE')+stat(ed.cal,'سعرات البداية')+'</div>'+
  '<p class="sub" style="margin-top:10px">'+c.why+' المعدل الواقعي المتوقع: <b style="color:#fff">'+c.expected+'</b>.</p>'+
  (c.warn?'<div class="noteBox" style="margin-top:10px">'+c.warn+'</div>':'')+(c.floorWarn?'<div class="noteBox" style="margin-top:10px">'+c.floorWarn+'</div>':'')+
  '<div class="row" style="margin-top:12px"><span class="tag g">بروتين '+ed.protein+'جم</span><span class="tag c">كارب '+ed.carbs+'جم</span><span class="tag y">دهون '+ed.fat+'جم</span>'+
  '<span class="tag">ألياف '+c.fiber+'جم</span><span class="tag">مية '+c.water+' لتر</span><span class="tag">خطوات '+c.stepTarget.toLocaleString('en')+'</span></div>'+
- '<h3 style="margin-top:16px">عدّل بنفسك قبل الاعتماد</h3><div class="formGrid">'+
+ '<h3 style="margin-top:16px">عدّل قبل ما تعتمد</h3><div class="formGrid">'+
  ['cal:السعرات','protein:بروتين (جم)','carbs:كارب (جم)','fat:دهون (جم)'].map(s=>{const[k,l]=s.split(':');
   return aiField(l,'<input class="inp" type="number" value="'+ed[k]+'" '+ACh('aiEditSet',k)+'>')}).join('')+'</div>'+
  '<label class="f" style="margin-top:10px">الوجبات (قابلة للتعديل)</label>'+
  '<textarea class="inp" rows="5" '+ACh('aiEditMeals')+'>'+esc(ed.meals)+'</textarea>'+
  '<div class="grid two" style="margin-top:12px"><div><h3>بدائل سريعة</h3>'+m.swaps.map(s=>'<p class="sub">• '+s+'</p>').join('')+'</div>'+
- '<div><h3>قايمة مشتريات بسيطة</h3><p class="sub">'+m.grocery+'</p><h3 style="margin-top:10px">الأكل بره</h3><p class="sub">'+m.out+'</p></div></div>'+
+ '<div><h3>مشتريات</h3><p class="sub">'+m.grocery+'</p><h3 style="margin-top:10px">الأكل بره</h3><p class="sub">'+m.out+'</p></div></div>'+
  '<p class="sub" style="margin-top:10px">'+m.trainRest+'</p>'+
  '<div class="row" style="margin-top:14px"><button class="btn pri" '+A('approveNutrition')+'>اعتمد الخطة</button>'+
  '<button class="btn gold" '+(t.nutrition&&t.nutrition.approved?'':'disabled style="opacity:.45"')+' '+A('sendNutrition')+'>ابعتها لـ '+String(t.name||'المتدرب').split(' ')[0]+'</button>'+
  (t.nutrition?'<span class="tag '+(t.nutrition.sent?'g':'y')+'">'+(t.nutrition.sent?'اتبعتت وظهرت عند المتدرب ✓':'معتمدة — لسه ما اتبعتتش')+'</span>':'<span class="small">لازم تعتمد الأول قبل الإرسال</span>')+'</div></section>'+
  (S.aiTrainHidden
   ?secHead(3,'اقتراحات التمرين','المساعد بيقترح وانت تختار.','ai-training')+
-   '<section class="card"><p class="sub">خبيت الاقتراحات. تقدر تبني برنامج '+String(t.name||'المتدرب').split(' ')[0]+' بنفسك من المنشئ، أو ترجع تشوف اختيارات المساعد.</p>'+
-   '<div class="row" style="margin-top:10px"><button class="btn pri sm" '+A('showTraining')+'>ورّيني الاقتراحات</button>'+
-   '<button class="btn sm" '+A('customSplit','ai','empty')+'>ابنِ برنامجه بنفسك</button></div></section>'
-  :secHead(3,'اقتراحات التمرين — اختار انت','المساعد بيقترح كذا تقسيمة (Upper/Lower، Full Body وغيرهم) وبيعلّم على الأقرب لحالته، بس مفيش حاجة مفروضة: اختار واحدة، أو اخلط أيام من كذا اختيار، أو اقترح انت يومك وضيف تمارينك.','ai-training')+
-   '<section class="card"><div class="row"><h2 style="margin:0">المساعد بيقترح… وانت القرار</h2><span class="spacer"></span>'+
-   '<button class="btn sm ghost" '+A('rejectTraining')+'>اخفي الاقتراحات</button></div>'+
+   '<section class="card"><p class="sub">خبيت الاقتراحات. اعمل جدول '+String(t.name||'المتدرب').split(' ')[0]+' بنفسك، أو شوف الاقتراحات تاني.</p>'+
+   '<div class="row" style="margin-top:10px"><button class="btn pri sm" '+A('showTraining')+'>شوف الاقتراحات</button>'+
+   '<button class="btn sm" '+A('customSplit','ai','empty')+'>اعمله بنفسك</button></div></section>'
+  :secHead(3,'اقتراحات التمرين','اختار تقسيمة، أو اخلط أيام، أو اعمل يومك بنفسك.','ai-training')+
+   '<section class="card"><div class="row"><h2 style="margin:0">المساعد يقترح، وانت تقرر</h2><span class="spacer"></span>'+
+   '<button class="btn sm ghost" '+A('rejectTraining')+'>اخفيها</button></div>'+
    splitOptionsHtml(tr,'ai')+'</section>')+
- secHead(4,'اسأل المساعد','أسئلة جاهزة أو اكتب سؤالك.','ai-ask')+
+ secHead(4,'اسأل المساعد','اكتب سؤالك.','ai-ask')+
  '<section class="card"><h2>اسأل المساعد</h2><div class="row">'+
  ['عايز أخسسه من غير ما يخسر عضل','زود له أكل رخيص عالي البروتين','ركبته بتوجعه بدّل تمارين الرجل'].map(q=>
  '<button class="chip" '+A('aiAsk',q)+'>'+q+'</button>').join('')+'</div>'+
  '<div class="row" style="margin-top:10px"><input class="inp" id="aiQ" placeholder="اكتب سؤالك للمساعد…" style="flex:1;min-width:180px">'+
  '<button class="btn pri" '+A('aiAskInput')+'>اسأل</button></div>'+
  (S.aiChat?'<div class="okBox" style="margin-top:12px">'+S.aiChat+'</div>':'')+'</section>'+
- secHead(5,'تشيك-إن أسبوعي','دخّل نتيجة الأسبوع والمساعد يقترح التعديل.','ai-check')+
- '<section class="card"><h2>تشيك-إن أسبوعي وتعديل الخطة</h2><div class="formGrid">'+
+ secHead(5,'متابعة الأسبوع','نتيجة الأسبوع، والمساعد يقترح التعديل.','ai-check')+
+ '<section class="card"><h2>متابعة الأسبوع وتعديل الخطة</h2><div class="formGrid">'+
  aiField('تغير الوزن (كجم/أسبوع)','<input class="inp" type="number" step="0.1" value="'+S.checkIn.trend+'" '+ACh('checkInNum','trend')+'>')+
  aiField('الالتزام ٪','<input class="inp" type="number" min="0" max="100" value="'+S.checkIn.adh+'" '+ACh('checkInNum','adh')+'>')+
  ['hunger:الجوع:قليل|متوسط|عالي','energy:الطاقة:كويسة|متوسطة|واقعة','sleep:النوم:كويس|متقطع|وحش','perf:الأداء:بيتحسن|ثابت|بيقل'].map(s=>{
   const[k,l,opts]=s.split(':');return aiField(l,'<select class="inp" '+ACh('checkIn',k)+'>'+opts.split('|').map(o=>'<option '+(S.checkIn[k]===o?'selected':'')+'>'+o+'</option>').join('')+'</select>')}).join('')+
- '</div><button class="btn pri" style="margin-top:12px" '+A('aiCheckIn')+'>اقترح تعديل الأسبوع الجاي</button>'+
+ '</div><button class="btn pri" style="margin-top:12px" '+A('aiCheckIn')+'>اقترح التعديل</button>'+
  (S.aiCheck?'<div class="okBox" style="margin-top:12px">'+S.aiCheck+'</div>':'')+'</section>';
 }
 function aiEditSet(k,v){const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)return;const c=aiCalc(t),m=aiMeals(t,c);
  if(!t.aiEdit)t.aiEdit={cal:c.cal,protein:c.protein,carbs:c.carbs,fat:c.fat,meals:m.meals.join('\n')};
  t.aiEdit[k]=v;if(t.nutrition)t.nutrition.approved=false;render()}
-function approveNutrition(){const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)throw new Error('اختار متدرب مرتبط بيك الأول من بيانات المتدرب');const c=aiCalc(t),m=aiMeals(t,c);
+function approveNutrition(){const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)throw new Error('اختار متدرب مرتبط بيك الأول من بياناته');const c=aiCalc(t),m=aiMeals(t,c);
  const ed=t.aiEdit||{cal:c.cal,protein:c.protein,carbs:c.carbs,fat:c.fat,meals:m.meals.join('\n')};
  t.nutrition={cal:ed.cal,protein:ed.protein,carbs:ed.carbs,fat:ed.fat,meals:ed.meals,water:c.water,steps:c.stepTarget,approved:true,sent:false,goal:t.ai.goal};
  render();toast('اعتمدت خطة تغذية '+t.name+' — دلوقتي تقدر تبعتها')}
 function sendNutrition(){const t=trainees.find(x=>x.id===S.aiTrainee);
- if(!t||!t.nutrition||!t.nutrition.approved)throw new Error('اعتمد خطة التغذية الأول وبعدين ابعتها للمتدرب');
+ if(!t||!t.nutrition||!t.nutrition.approved)throw new Error('اعتمد الخطة الأول');
  t.nutrition.sent=true;t.logs.unshift({d:'النهارده',txt:'استلم خطة تغذية '+t.nutrition.cal+' سعرة (بروتين '+t.nutrition.protein+'جم)'});
  render();toast('اتبعتت خطة التغذية لـ '+t.name+' وظهرت على شاشته ✓')}
 function acceptTraining(name){const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)throw new Error('اختار متدرب مرتبط بيك الأول');const tr=aiTraining(t);
  const chosen=name||chosenSplitName(tr,'ai');
  const tpl=templateByName(chosen);
  S.builder=clone(tpl);S.builder.name=chosen+' — '+t.name;S.bDay=0;S.builderFor=t.id;S.assignSel=[t.id];S.briefClient=t.id;markBuilt();go('builder');
- toast('اتفتح اختيارك «'+chosen+'» في المنشئ — بدّل وشيل وضيف أي تمرين قبل الإرسال')}
+ toast('اتفتح اختيارك «'+chosen+'» — بدّل أي تمرين قبل الإرسال')}
 function aiAsk(q){q=(q||'').trim();if(!q){toast('اكتب سؤالك الأول');return}
  const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)throw new Error('اختار متدرب مرتبط بيك الأول عشان المساعد يجاوب على حالته');const c=aiCalc(t);
- if(/ركبة|وجع|إصابة/.test(q))S.aiChat='<b>بدائل صديقة للركبة لـ '+t.name+':</b> شيل السكوات العميق واللانجز الطويل، وحط ليج برس برجلين عاليين على المنصة، هيب ثرست، روماني بالدمبل، وسمانة. خلي مدى الحركة في حدود الراحة، ولو الألم فوق 3/10 أو بيزيد وقّف وحوّله لطبيب/علاج طبيعي. تقدر تطبق ده من اقتراح التمرين فوق وافتحه في المنشئ.';
+ if(/ركبة|وجع|إصابة/.test(q))S.aiChat='<b>بدائل صديقة للركبة لـ '+t.name+':</b> شيل السكوات العميق واللانجز الطويل، وحط ليج برس برجلين عاليين على المنصة، هيب ثرست، روماني بالدمبل، وسمانة. خلي مدى الحركة في حدود الراحة، ولو الألم فوق 3/10 أو بيزيد وقّف وحوّله لطبيب/علاج طبيعي. طبّق ده من اقتراح التمرين فوق.';
  else if(/رخيص|بروتين|ميزانية/.test(q))S.aiChat='<b>أكل عالي البروتين ورخيص:</b> بيض، فول، عدس، جبنة قريش، فراخ كاملة (أرخص من الصدور)، كبدة فراخ لو بيحبها، وزبادي بلدي. ركّز إن كل وجبة فيها مصدر بروتين قد كف الإيد، وهدفه الحالي '+c.protein+'جم بروتين على '+c.cal+' سعرة يتحقق من غير مكملات.';
  else if(/خس|دهون|عضل/.test(q))S.aiChat='<b>خسارة دهون من غير خسارة عضل لـ '+t.name+':</b> عجز بسيط ('+c.cal+' سعرة بدل احتياجه '+c.tdee+')، بروتين عالي '+c.protein+'جم، تمرين مقاومة '+t.ai.trainDays+' أيام، خطوات '+c.stepTarget.toLocaleString('en')+'، ونوم 7+ ساعات. النزول الواقعي '+c.expected+' — أسرع من كده بياكل من العضل.';
  else S.aiChat='بناءً على بيانات '+t.name+' ('+t.ai.goal+'، '+t.ai.weight+'كجم): سعرات البداية '+c.cal+'، بروتين '+c.protein+'جم، وخطوات '+c.stepTarget.toLocaleString('en')+'. جرّب تسألني عن: خسارة الدهون من غير خسارة عضل، أكل رخيص عالي البروتين، أو بدائل لتمرين بيوجعه.';
@@ -2864,12 +2864,12 @@ function aiCheckIn(){const t=trainees.find(x=>x.id===S.aiTrainee);if(!t)throw ne
  render()}
 function nutritionCard(t){
  if(!t.nutrition||!t.nutrition.sent)
-  return '<section class="card" style="margin-bottom:12px"><h2>خطة تغذيتك</h2><p class="sub">لسه المدرب ما بعتش خطة تغذية. أول ما يعتمدها من المساعد الذكي ويبعتها هتظهر هنا بالسعرات والوجبات.</p></section>';
+  return '<section class="card" style="margin-bottom:12px"><h2>تغذيتك</h2><p class="sub">لسه مدربك ما بعتش خطة أكل. أول ما يبعتها هتظهر هنا.</p></section>';
  const n=t.nutrition;
- return '<section class="card" style="margin-bottom:12px;border-color:rgba(251,191,36,.45)"><div class="row"><h2 style="margin:0">خطة تغذيتك النهارده</h2><span class="spacer"></span><span class="tag y">'+esc(n.goal)+'</span></div>'+
+ return '<section class="card" style="margin-bottom:12px;border-color:rgba(251,191,36,.45)"><div class="row"><h2 style="margin:0">تغذيتك النهارده</h2><span class="spacer"></span><span class="tag y">'+esc(n.goal)+'</span></div>'+
  '<div class="row" style="margin:12px 0"><span class="tag g" style="font-size:13px;padding:7px 14px">'+n.cal+' سعرة</span><span class="tag">بروتين '+n.protein+'جم</span><span class="tag c">كارب '+n.carbs+'جم</span><span class="tag y">دهون '+n.fat+'جم</span><span class="tag">مية '+n.water+' لتر</span><span class="tag">خطوات '+n.steps.toLocaleString('en')+'</span></div>'+
  n.meals.split('\n').filter(Boolean).map(m=>'<p class="sub" style="padding:6px 0;border-bottom:1px dashed rgba(196,181,253,.15)">'+esc(m)+'</p>').join('')+
- '<h3 style="margin-top:14px">التزمت النهارده؟</h3><div class="row">'+
+ '<h3 style="margin-top:14px">التزمت؟</h3><div class="row">'+
  [['التزمت بالكامل',3],['جزئيًا',1],['لا، يوم بايظ',-2]].map(a=>'<button class="chip '+(t.nutriToday===a[0]?'on':'')+'" '+A('nutriCheck',t.id,a[0],a[1])+'>'+a[0]+'</button>').join('')+'</div>'+
  '<label class="f" style="margin-top:12px">سجل وزنك النهارده (كجم)</label><div class="row">'+
  '<input class="inp" id="wLog" type="number" step="0.1" placeholder="'+t.ai.weight+'" style="flex:1;min-width:140px">'+
@@ -2883,7 +2883,7 @@ function logWeight(tid){const t=trainees.find(x=>x.id===tid);const v=parseFloat(
  if(!v){toast('اكتب الوزن الأول');return}
  t.weightLog.unshift(v);t.ai.weight=v;t.logs.unshift({d:'النهارده',txt:'سجل وزنه '+v+' كجم'});
  render();toast('اتسجل الوزن '+v+' كجم ووصل للمدرب')}
-/* ===== تقييم عميل جديد: الوزن والطول أولًا، والمساعد يحدد الهدف ===== */
+/* ===== عميل جديد: الوزن والطول أولًا، والمساعد يحدد الهدف ===== */
 S.assess={name:'',whatsapp:'',sex:'ذكر',age:28,height:175,weight:95,waist:'',bf:'',goal:'اقتراح المساعد',job:'مكتبي',steps:5000,exp:'مبتدئ',trainDays:3,equip:'جيم كامل',sleep:7,budget:'متوسطة',prefs:'',allergies:'',dislikes:'',flags:[],medNotes:''};
 S.assessGoal=null; /* null = امشِ على اقتراح المساعد */
 function asNum(key,label,min,max){return aiField(label,'<input class="inp" type="number" min="'+min+'" max="'+max+'" value="'+S.assess[key]+'" '+AIn('assessLive',key)+'>')}
@@ -2950,7 +2950,7 @@ function assessCalc(){
 }
 function assessVerdict(){
  const a=assessCalc();
- if(!a)return '<section class="card"><h2>حكم المساعد</h2><p class="sub">دخّل وزن وطول وعمر في نطاق منطقي (وزن 35–300 كجم، طول 120–230 سم، عمر 12–90) والمساعد هيحسب على طول.</p></section>';
+ if(!a)return '<section class="card"><h2>رأي المساعد</h2><p class="sub">اكتب وزن وطول وعمر مظبوطين والمساعد هيحسب.</p></section>';
  const p=a.p,c=a.c,name=(p.name||'').trim()||'العميل ده';
  const warns=[];
  if(p.flags.length)warns.push('عنده علامات طبية ('+p.flags.join('، ')+') — الخطة دي إرشادية، ولازم مراجعة طبيب أو أخصائي مؤهل قبل الاعتماد. المساعد مش بيشخّص ولا بيوصف دوا أو مكملات.');
@@ -2960,12 +2960,12 @@ function assessVerdict(){
  if(+p.sleep<6)warns.push('نومه '+p.sleep+' ساعات بس — قلة النوم هتبطأ النتيجة وتزوّد الجوع، خلّي تظبيط النوم جزء من الخطة من أول أسبوع.');
  if(+p.steps<4000&&a.goal!=='بناء عضل')warns.push('خطواته اليومية قليلة ('+(+p.steps).toLocaleString('en')+') — رفعها تدريجيًا لـ '+c.stepTarget.toLocaleString('en')+' هيفرق في الحرق من غير ما يحس إنه في دايت قاسي.');
  const splitLabel=S.assessSplitPick==='custom'?'تقسيمة من اختيارك انت كمدرب'
-  :(S.assessSplitPick&&a.tr.options.some(o=>o.name===S.assessSplitPick)?'اختيارك: '+S.assessSplitPick:'اختار تقسيمة من اقتراحات المساعد تحت، أو ابنِ يومك بنفسك');
+  :(S.assessSplitPick&&a.tr.options.some(o=>o.name===S.assessSplitPick)?'اختيارك: '+S.assessSplitPick:'اختار تقسيمة من اقتراحات المساعد تحت، أو اعمل يومك بنفسك');
  const firstWeek=['تمرين مقاومة '+p.trainDays+' أيام ('+splitLabel+') — ركّز أول أسبوع على تعليم الشكل الصح بأوزان خفيفة.',
   'بروتين '+c.protein+'جم يوميًا موزع على الوجبات، وسعرات حوالين '+c.cal+' من غير ما يعدّ كل لقمة بدقة أول أسبوع.',
   'خطوات '+c.stepTarget.toLocaleString('en')+' يوميًا ومية '+c.water+' لتر، ونوم 7 ساعات على الأقل.',
   'يوزن نفسه الصبح 3 مرات في الأسبوع ويسجل المتوسط — هنحكم على الاتجاه مش على يوم واحد.'];
- return '<section class="card hero"><div class="row"><h2 style="margin:0">حكم المساعد: '+name+' المفروض يعمل إيه؟</h2><span class="spacer"></span><span class="tag g" style="font-size:13px;padding:7px 14px">'+a.rec+'</span></div>'+
+ return '<section class="card hero"><div class="row"><h2 style="margin:0">رأي المساعد: '+name+' يعمل إيه؟</h2><span class="spacer"></span><span class="tag g" style="font-size:13px;padding:7px 14px">'+a.rec+'</span></div>'+
  '<p style="font-size:19px;font-weight:900;margin:12px 0 4px">'+a.head+'</p>'+
  a.reasons.map(r=>'<p class="sub" style="padding:4px 0">• '+r+'</p>').join('')+
  '<div class="grid stats" style="margin-top:14px">'+
@@ -2979,14 +2979,14 @@ function assessVerdict(){
  '<p class="sub" style="margin-top:10px">'+c.why+'</p>'+
  (c.warn?'<div class="noteBox" style="margin-top:10px">'+c.warn+'</div>':'')+(c.floorWarn?'<div class="noteBox" style="margin-top:10px">'+c.floorWarn+'</div>':'')+
  warns.map(x=>'<div class="noteBox" style="margin-top:10px">'+x+'</div>').join('')+
- '<h3 id="ai-training" style="margin-top:16px">اقتراحات تقسيمة التمرين الأسبوعية — اختار انت</h3>'+
+ '<h3 id="ai-training" style="margin-top:16px">اقتراحات التقسيمة</h3>'+
  '<p class="sub">المساعد بيقترح كذا اختيار وبيعلّم على الأقرب لحالته بـ ★، بس القرار ليك: اختار Upper/Lower أو Full Body أو غيرهم، خد يوم من اختيار ويوم من التاني، أو اقترح انت يومك وضيف التمارين اللي تعجبك.</p>'+
  splitOptionsHtml(a.tr,'assess')+
- '<h3 id="ai-meals" style="margin-top:16px">أكل يومه هيبقى شكله إيه؟</h3>'+
+ '<h3 id="ai-meals" style="margin-top:16px">أكله في اليوم</h3>'+
  a.m.meals.map(x=>'<p class="sub" style="padding:5px 0;border-bottom:1px dashed rgba(196,181,253,.15)">'+x+'</p>').join('')+
  '<h3 style="margin-top:16px">خطة أول أسبوع</h3>'+
  firstWeek.map((x,i)=>'<div class="stepLi"><span class="stepNo">'+(i+1)+'</span><span>'+x+'</span></div>').join('')+
- '<h3 style="margin-top:16px">المساعد بيقترح وانت القرار</h3>'+
+ '<h3 style="margin-top:16px">المساعد يقترح، وانت تقرر</h3>'+
  '<p class="sub">لو شايف هدف تاني أنسب له، اختاره والسعرات والخطة هيتظبطوا على اختيارك.</p>'+
  '<div class="row" style="margin-top:8px">'+['خسارة دهون','بناء عضل','إعادة تكوين','أداء وقوة'].map(g=>
   '<button class="chip '+(a.goal===g?'on':'')+'" '+A('assessGoalPick',g)+'>'+g+(g===a.rec?' ★ اقتراح المساعد':'')+'</button>').join('')+'</div>'+
@@ -3020,26 +3020,26 @@ function assessCheckIn(){
 function assessExperienceHtml(inAssistant){
  const p=S.assess;
  const intro=inAssistant
-  ?'<h1>مساعد المدرب الذكي <span class="tag y">تجريبي</span></h1>'+
-   '<section class="card hero" id="ai-data" style="margin-bottom:12px"><h2>لسه مفيش متدربين مرتبطين بيك — والمساعد شغال برضه</h2>'+
-   '<p class="sub">قيّم عميل جديد هنا على طول من غير ما يحتاج حساب الأول. اكتب بياناته والمساعد هيحسب BMI والسعرات والماكروز ويقترح وجبات وتقسيمة أسبوعية. بعدها انت تختار: تعمل له دعوة، أو حسابه بنفسك، أو تفتح التقسيمة في المنشئ وتعدلها. مفيش إرسال تلقائي.</p>'+
+  ?'<h1>المساعد <span class="tag y">تجريبي</span></h1>'+
+   '<section class="card hero" id="ai-data" style="margin-bottom:12px"><h2>لسه مفيش متدربين — والمساعد شغال</h2>'+
+   '<p class="sub">قيّم عميل جديد من غير حساب. المساعد هيقترح أكل وتقسيمة، وانت تختار. مفيش إرسال تلقائي.</p>'+
    '<div class="row" style="margin-top:14px"><button class="btn pri" '+A('railGo','dash','dash-invite')+'>اعمل دعوة لمتدرب</button>'+
    '<button class="btn gold" '+A('jump','ai-new-client')+'>قيّم عميل جديد الأول</button></div></section>'
-  :'<h1>تقييم عميل جديد <span class="tag y">أول خطوة</span></h1>'+
-   '<p class="sub" style="margin-bottom:6px">أول حاجة تعملها مع أي عميل جديد: خد وزنه وطوله وعمره، والمساعد الذكي هيحسب ويقولك الراجل ده المفروض يعمل إيه بالظبط — يخس، يبني، ولا يعيد تكوين جسمه — مع سعراته وخطته. انت تراجع وتعتمد، ومفيش حاجة بتتبعت له تلقائيًا.</p>';
+  :'<h1>عميل جديد <span class="tag y">أول خطوة</span></h1>'+
+   '<p class="sub" style="margin-bottom:6px">أول حاجة تعملها مع أي عميل جديد: خد وزنه وطوله وعمره، والمساعد هيحسب ويقولك الراجل ده المفروض يعمل إيه بالظبط — يخس، يبني، ولا يعيد تكوين جسمه — مع سعراته وخطته. انت تراجع وتعتمد، ومفيش حاجة بتتبعت له تلقائيًا.</p>';
  return intro+
  jumpBar(inAssistant
-  ?[['ai-new-client','بيانات العميل'],['ai-analysis','السعرات والوجبات'],['ai-training','اقتراحات التمرين'],['ai-ask','اسأل المساعد'],['ai-check','تشيك-إن أسبوعي'],['ai-next','الخطوة الجاية']]
-  :[['as-basic','بيانات العميل'],['as-life','نمط حياته'],['as-verdict','حكم المساعد'],['as-approve','الاعتماد والإضافة']])+
- secHead(1,'بيانات العميل الأساسية','الاسم والواتساب والوزن والطول والعمر والهدف — الباقي اختياري وبيزوّد دقة الحكم.',inAssistant?'ai-new-client':'as-basic')+
+  ?[['ai-new-client','بيانات العميل'],['ai-analysis','الأكل'],['ai-training','اقتراحات التمرين'],['ai-ask','اسأل المساعد'],['ai-check','متابعة الأسبوع'],['ai-next','الخطوة الجاية']]
+  :[['as-basic','بيانات العميل'],['as-life','نمط حياته'],['as-verdict','رأي المساعد'],['as-approve','الخطوة الجاية']])+
+ secHead(1,'بيانات العميل','الاسم والوزن والطول والعمر والهدف. الباقي اختياري.',inAssistant?'ai-new-client':'as-basic')+
  '<section class="card"><div class="formGrid">'+
  asTxt('name','اسم العميل','مثال: محمد علي')+asTel('whatsapp','رقم واتساب العميل','0100…')+
  asSel('sex','الجنس',['ذكر','أنثى'])+asNum('age','العمر (سنة)',12,90)+
  asNum('height','الطول (سم)',120,230)+asNum('weight','الوزن (كجم)',35,300)+
  asSel('goal','هدف العميل',['اقتراح المساعد','خسارة دهون','بناء عضل','إعادة تكوين','أداء وقوة'])+
  asNum('waist','محيط الوسط (سم) — اختياري',40,200)+asNum('bf','نسبة الدهون ٪ — اختياري لو مقاسة',3,60)+
- '</div><p class="small" style="margin-top:10px">غيّر أي رقم وحكم المساعد تحت هيتحدث في نفس اللحظة. لو نسبة الدهون مش مقاسة سيبها فاضية والمساعد هيقدّرها من الوزن والطول والعمر. رقم الواتساب بيتنقل لكارت الدعوة أو إنشاء الحساب بعد التقييم.</p></section>'+
- secHead(2,'نمط حياته وخبرته','النشاط وأيام التمرين والخبرة والإصابات وتفضيلات الأكل، عشان السعرات والتقسيمة يطلعوا على مقاس يومه الحقيقي.',inAssistant?'ai-life':'as-life')+
+ '</div><p class="small" style="margin-top:10px">غيّر أي رقم ورأي المساعد تحت هيتحدث في نفس اللحظة. لو نسبة الدهون مش مقاسة سيبها فاضية والمساعد هيقدّرها من الوزن والطول والعمر. رقم الواتساب بيتنقل لكارت الدعوة أو إنشاء الحساب بعد التقييم.</p></section>'+
+ secHead(2,'حياته وخبرته','نشاطه وأيام تمرينه وإصاباته وأكله.',inAssistant?'ai-life':'as-life')+
  '<section class="card"><div class="formGrid">'+
  asSel('job','النشاط / طبيعة اليوم',['مكتبي','حركة متوسطة','شغل بدني'])+asNum('steps','خطوات يومية تقريبًا',0,30000)+
  asSel('exp','خبرة التمرين',['مبتدئ','متوسط','متقدم'])+asNum('trainDays','أيام يقدر يتمرنها/أسبوع',1,7)+
@@ -3049,30 +3049,30 @@ function assessExperienceHtml(inAssistant){
  asTxt('medNotes','إصابات أو ملحوظات طبية','مثال: ركبة حساسة')+'</div>'+
  '<label class="f" style="margin-top:12px">علامات طبية (لو موجودة)</label><div class="row">'+
  MED_FLAGS.map(f=>'<button class="chip '+(p.flags.includes(f)?'on':'')+'" '+A('assessFlag',f)+'>'+f+'</button>').join('')+'</div></section>'+
- secHead(3,inAssistant?'التحليل والسعرات والوجبات والتقسيمة':'حكم المساعد الذكي','BMI والهدف الصح والسعرات والماكروز والوجبات واقتراحات التقسيمة الأسبوعية وأول أسبوع — كلها محسوبة من أرقامه.',inAssistant?'ai-analysis':'as-verdict')+
+ secHead(3,inAssistant?'التحليل والأكل والتقسيمة':'رأي المساعد','الهدف والأكل والتقسيمة وأول أسبوع.',inAssistant?'ai-analysis':'as-verdict')+
  '<div id="assessVerdict">'+assessVerdict()+'</div>'+
  (inAssistant
-  ?secHead(4,'اسأل المساعد','أسئلة جاهزة أو اكتب سؤالك عن العميل اللي بتقيّمه.','ai-ask')+
+  ?secHead(4,'اسأل المساعد','اسأل عن العميل ده.','ai-ask')+
    '<section class="card"><h2>اسأل المساعد</h2><div class="row">'+
    ['عايز أخسسه من غير ما يخسر عضل','زود له أكل رخيص عالي البروتين','ركبته بتوجعه بدّل تمارين الرجل'].map(q=>
    '<button class="chip" '+A('assessAiAsk',q)+'>'+q+'</button>').join('')+'</div>'+
    '<div class="row" style="margin-top:10px"><input class="inp" id="aiQ" placeholder="اكتب سؤالك للمساعد…" style="flex:1;min-width:180px">'+
    '<button class="btn pri" '+A('assessAiAskInput')+'>اسأل</button></div>'+
    (S.aiChat?'<div class="okBox" style="margin-top:12px">'+S.aiChat+'</div>':'')+'</section>'+
-   secHead(5,'تشيك-إن أسبوعي','دخّل نتيجة الأسبوع والمساعد يقترح التعديل على خطة العميل.','ai-check')+
-   '<section class="card"><h2>تشيك-إن أسبوعي وتعديل الخطة</h2><div class="formGrid">'+
+   secHead(5,'متابعة الأسبوع','نتيجة الأسبوع، والمساعد يقترح التعديل.','ai-check')+
+   '<section class="card"><h2>متابعة الأسبوع وتعديل الخطة</h2><div class="formGrid">'+
    aiField('تغير الوزن (كجم/أسبوع)','<input class="inp" type="number" step="0.1" value="'+S.checkIn.trend+'" '+ACh('checkInNum','trend')+'>')+
    aiField('الالتزام ٪','<input class="inp" type="number" min="0" max="100" value="'+S.checkIn.adh+'" '+ACh('checkInNum','adh')+'>')+
    ['hunger:الجوع:قليل|متوسط|عالي','energy:الطاقة:كويسة|متوسطة|واقعة','sleep:النوم:كويس|متقطع|وحش','perf:الأداء:بيتحسن|ثابت|بيقل'].map(x=>{
     const[k,l,opts]=x.split(':');return aiField(l,'<select class="inp" '+ACh('checkIn',k)+'>'+opts.split('|').map(o=>'<option '+(S.checkIn[k]===o?'selected':'')+'>'+o+'</option>').join('')+'</select>')}).join('')+
-   '</div><button class="btn pri" style="margin-top:12px" '+A('assessAiCheckIn')+'>اقترح تعديل الأسبوع الجاي</button>'+
+   '</div><button class="btn pri" style="margin-top:12px" '+A('assessAiCheckIn')+'>اقترح التعديل</button>'+
    (S.aiCheck?'<div class="okBox" style="margin-top:12px">'+S.aiCheck+'</div>':'')+'</section>'
   :'')+
- secHead(inAssistant?6:4,'الخطوة الجاية — انت القرار','التقييم جاهز. اختار تعمل دعوة للعميل، أو حسابه بنفسك، أو تفتح التقسيمة في المنشئ وتعدلها. مفيش حاجة هتتبعت تلقائيًا.',inAssistant?'ai-next':'as-approve')+
+ secHead(inAssistant?6:4,'الخطوة الجاية','اختار: دعوة، أو حساب جاهز، أو عدّل التقسيمة. مفيش حاجة هتتبعت لوحدها.',inAssistant?'ai-next':'as-approve')+
  '<section class="card"><div class="row">'+
  '<button class="btn pri" '+A('assessInvite')+'>اعمل دعوة للعميل ده</button>'+
- '<button class="btn" '+A('assessCreateAccount')+'>اعمل حسابه بنفسك</button>'+
- '<button class="btn gold" '+A('assessBuilder')+'>افتح التقسيمة في المنشئ وعدلها</button></div>'+
+ '<button class="btn" '+A('assessCreateAccount')+'>اعمل حسابه</button>'+
+ '<button class="btn gold" '+A('assessBuilder')+'>افتحها وعدّلها</button></div>'+
  '<p class="sub" style="margin-top:10px">الاسم ورقم الواتساب هيتنقلوا لكارت الدعوة أو إنشاء الحساب، والتقييم بيتحفظ على جهازك ويتطبق على ملفه لما يسجل بنفس الاسم. برنامجه وخطة أكله مش هيوصلوه غير بعد ما يعمل حسابه وانت تعتمد وتبعت بنفسك.</p></section>';
 }
 function vAssess(){return assessExperienceHtml(false)}
@@ -3092,7 +3092,7 @@ function assessBuilder(){const a=assessCalc();if(!a){toast('دخّل وزن وط
  S.builder=clone(assessTemplate(a));S.builder.name=chosen+' — '+name;S.bDay=0;S.builderFor=null;markBuilt();go('builder');
  toast(S.assessSplitPick==='custom'
   ?'برنامج '+name+' الفاضي اتفتح — سمّي الأيام وضيف تمارينك انت'
-  :'اتفتح اختيارك «'+chosen+'» لـ '+name+' في المنشئ — بدّل وضيف أي تمرين قبل الإرسال')}
+  :'اتفتح اختيارك «'+chosen+'» لـ '+name+' — بدّل أي تمرين قبل الإرسال')}
 function assessAdd(){const a=assessCalc();if(!a){toast('دخّل وزن وطول وعمر منطقيين الأول');return}
  const p=S.assess,name=(p.name||'').trim()||'عميل جديد';
  const id='t'+Date.now().toString(36);
@@ -3138,10 +3138,10 @@ const ACTIONS={
  saveCoachWa:()=>{const v=fieldVal('coachWaInp');
   if(!waNum(v)){toast('اكتب رقم واتساب مظبوط بصيغة 0100…');return}
   S.coachProfile.whatsapp=v;S.coachProfile.contact=v;if(S.lastCoach){S.lastCoach.whatsapp=v;S.lastCoach.contact=v}
-  render();toast('اتحفظ رقمك ✓ المتدربين يقدروا يكلموك واتساب من حساباتهم')},
+  render();toast('اتحفظ رقمك ✓')},
  saveTraineeWa:(el,id)=>{const v=fieldVal('traineeWaInp');const t=trainees.find(x=>x.id===id);
   if(!waNum(v)){toast('اكتب رقم واتساب مظبوط بصيغة 0100…');return}
-  t.whatsapp=v;render();toast('اتحفظ رقم واتساب '+t.name+' ✓ تقدر تكلمه وتبعتله البريف من هنا')},
+  t.whatsapp=v;render();toast('اتحفظ رقم واتساب '+t.name+' ✓ تقدر تكلمه وتبعتله الملخص من هنا')},
  copyInviteText:()=>copyInviteText(),
  tryInviteAsTrainee:()=>tryInviteAsTrainee(),
  journeyNext:()=>journeyNext(),
@@ -3169,7 +3169,7 @@ const ACTIONS={
  playDemo:()=>playDemo(),
  addExerciseClose:(el,id)=>{
   const day=S.builder&&S.builder.days?S.builder.days[S.bDay]:null;
-  if(!day||!Array.isArray(day.items)){closeSheet();toast('اليوم الحالي مش جاهز — افتح جدول المتدرب وجرب تاني');return}
+  if(!day||!Array.isArray(day.items)){closeSheet();toast('افتح جدول المتدرب وجرب تاني');return}
   if(pickReplace!=null&&day.items[pickReplace]){const it=day.items[pickReplace];
    const old=exById(it.exId).name;it.exId=id;const snap=customSnapshot(exById(id));if(snap)it.customSnapshot=snap;else delete it.customSnapshot;render();closeSheet();
    toast('اتبدل «'+old+'» بـ «'+exById(id).name+'» — المجموعات والعدات زي ما هي، عدّلها لو حابب')}
@@ -3201,7 +3201,7 @@ const ACTIONS={
  briefClient:(el,mode,id)=>{S.briefClient=id;openBrief(mode,id)},
  copyBrief:(el,mode,id)=>copyBrief(mode,id),
  briefToAssign:()=>{closeSheet();
-  if(progTotal(S.builder)===0){go('builder');toast('لسه ما عملتش جدول — ضيف تمارينك بنفسك الأول')}
+  if(progTotal(S.builder)===0){go('builder');toast('لسه مفيش جدول — ضيف تمارينك بنفسك الأول')}
   else go('assign')},
  briefToBuilder:()=>{closeSheet();go('builder','b-items')},
  builderToAssign:()=>{const bc=builderClient();
@@ -3263,7 +3263,7 @@ const ACTIONS={
  assessAiAskInput:()=>assessAsk(document.getElementById('aiQ').value),
  assessAiCheckIn:()=>assessCheckIn(),
  assessBuilder:()=>assessBuilder(),
- openCustomExercise:()=>toast('سجل دخول كمدرب الأول عشان تعمل تمرين خاص'),
+ openCustomExercise:()=>toast('ادخل كمدرب الأول'),
  deleteCustomExercise:()=>toast('سجل دخول كمدرب الأول')
 };
 function actionLabel(el){
@@ -3276,9 +3276,9 @@ function showActionError(el,err){
  const reason=err&&err.message?String(err.message).slice(0,140):'سبب غير معروف';
  const box=document.getElementById('actionError'),title=document.getElementById('actionErrorTitle'),txt=document.getElementById('actionErrorText');
  if(title)title.textContent='زرار «'+label+'» ما كملش';
- if(txt)txt.textContent='الحركة: '+act+' — السبب: '+reason+'. ابعت سكرين شوت وهي باينة عشان نصلح السبب نفسه.';
+ if(txt)txt.textContent='الزرار: '+act+' — '+reason+'. ابعت سكرين شوت وهي باينة.';
  if(box){box.hidden=false;try{box.scrollIntoView({behavior:'smooth',block:'start'})}catch(e){box.scrollIntoView()}}
- toast('زرار «'+label+'» ما كملش — شوف رسالة الخطأ فوق');
+ toast('زرار «'+label+'» ما كملش — شوف الرسالة فوق');
 }
 function dispatch(ev){
  const t=ev.target;
@@ -3286,7 +3286,7 @@ function dispatch(ev){
  if(!el||el.dataset.ev!==ev.type||el.disabled)return;
  if(ev.type==='click'&&t!==el&&t.closest&&t.closest('input,select,textarea,label,a'))return;
  const fn=ACTIONS[el.dataset.act];
- if(!fn){showActionError(el,new Error('الحركة غير معرفة في التطبيق'));return}
+ if(!fn){showActionError(el,new Error('الزرار ده مش شغال'));return}
  let args=[];
  try{args=JSON.parse(el.dataset.args||'[]')}catch(e){args=[]}
  hideActionError();
@@ -3380,7 +3380,7 @@ render();
         return;
       }
       if(help){
-        help.textContent = 'من Chrome على أندرويد: دوس قائمة ⋮ ثم «Install app / تثبيت التطبيق» أو «Add to Home screen / إضافة إلى الشاشة الرئيسية». على iPhone من Safari: مشاركة ثم «Add to Home Screen / إضافة إلى الشاشة الرئيسية». بعد التثبيت كل دور يدخل بحسابه من نفس الأيقونة.';
+        help.textContent = 'أندرويد (Chrome): قائمة ⋮ ثم «تثبيت التطبيق». آيفون (Safari): مشاركة ثم «إضافة إلى الشاشة الرئيسية».';
       }
       installBtn.textContent = 'تمام، فهمت';
       installBtn.onclick = function(){ remember(dismissedKey); hideBanner(); };
@@ -3464,6 +3464,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-decision-after-day1"></script>
+<script src="real.js?v=20270102-simple-words1"></script>
 </body>
 </html>
