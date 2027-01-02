@@ -6589,8 +6589,9 @@ render = function(){
 
 /* ===== تبديل الدور للتجربة — حصري للماستر =====
    السويتش اللي تحت بيبدل: ماستر ← مدرب ← متدرب ← ماستر.
-   معاينة شاشات بس: الصلاحيات والبيانات الحقيقية زي ما هي،
-   وأي كتابة لقاعدة البيانات بتتمنع طول ما وضع التجربة شغال. */
+   الشاشة بتتبدل بس: الصلاحيات والبيانات الحقيقية زي ما هي،
+   والكتابة بتتحفظ وتتبعت بجد بنفس صلاحيات الحساب الحقيقي
+   (إسلام قال «خليها تتحفظ وبعد كده نبقي نمسح ونعملهم تاني»). */
 function rolePreviewActive(){ return !!(REAL.rolePreview && isMasterProfile(REAL.profile)); }
 function effectiveRole(){
   if(rolePreviewActive()) return REAL.rolePreview;
@@ -6604,14 +6605,14 @@ function cycleRolePreview(){
   if(!REAL.rolePreview){
     REAL.rolePreview = 'coach'; S.mode = 'coach'; S.screen = 'dash';
     render(); window.scrollTo({top:0,behavior:'instant'});
-    toast('وضع تجربة: دي شاشة المدرب. دوس السويتش تاني لشاشة المتدرب');
+    toast('وضع تجربة: دي شاشة المدرب، واللي هتعمله هيتحفظ بجد. دوس السويتش تاني لشاشة المتدرب');
   }else if(REAL.rolePreview === 'coach'){
     REAL.rolePreview = 'trainee';
     if(!S.selTrainee || !trainees.find(t => t.id === S.selTrainee))
       S.selTrainee = trainees.length ? trainees[0].id : null;
     S.mode = 'trainee'; S.screen = 'trainee';
     render(); window.scrollTo({top:0,behavior:'instant'});
-    toast('وضع تجربة: دي شاشة المتدرب. دوس السويتش تاني عشان ترجع للماستر');
+    toast('وضع تجربة: دي شاشة المتدرب، واللي هتعمله هيتحفظ بجد. دوس السويتش تاني عشان ترجع للماستر');
   }else{
     REAL.rolePreview = null; S.mode = 'coach'; S.screen = 'dash';
     render(); window.scrollTo({top:0,behavior:'instant'});
@@ -6629,64 +6630,8 @@ function rolePreviewBarHtml(){
   const who = REAL.rolePreview === 'coach' ? 'المدرب' : 'المتدرب';
   const next = REAL.rolePreview === 'coach' ? 'دوس السويتش اللي تحت لشاشة المتدرب' : 'دوس السويتش اللي تحت عشان ترجع للماستر';
   return '<section class="card previewBar" role="status"><b>وضع تجربة — دي شاشة ' + who +
-    '. مفيش حاجة هتتحفظ أو تتبعت. ' + next + '.</b>' +
+    ' للتجربة، واللي هتعمله هيتحفظ بجد. ' + next + '.</b>' +
     '<button class="btn sm" ' + A('rolePreviewExit') + '>ارجع للماستر</button></section>';
-}
-let __previewToastAt = 0;
-function previewBlocked(){
-  const now = Date.now();
-  if(now - __previewToastAt > 1500){ __previewToastAt = now; toast('وضع تجربة — مفيش حاجة اتحفظت'); }
-  const err = {message:'وضع تجربة — مفيش حاجة اتحفظت'};
-  const p = {};
-  ['select','eq','neq','in','is','gt','gte','lt','lte','like','ilike','match','filter','order','limit','range','single','maybeSingle','csv','returns'].forEach(m => { p[m] = () => p; });
-  p.then = (res, rej) => Promise.resolve({data:null, error:err}).then(res, rej);
-  p.catch = fn => Promise.resolve({data:null, error:err}).catch(fn);
-  return p;
-}
-function installPreviewWriteGuard(){
-  const sb = REAL.sb;
-  if(!sb || sb.__previewGuard) return;
-  sb.__previewGuard = true;
-  const origFrom = sb.from.bind(sb);
-  sb.from = function(table){
-    const q = origFrom(table);
-    ['insert','update','upsert','delete'].forEach(m => {
-      if(typeof q[m] !== 'function') return;
-      const orig = q[m].bind(q);
-      q[m] = function(){ return rolePreviewActive() ? previewBlocked() : orig.apply(null, arguments); };
-    });
-    return q;
-  };
-  const readRpc = {subscription_lock_info:1, master_trainee_subscription_summary:1};
-  const origRpc = sb.rpc.bind(sb);
-  sb.rpc = function(name){
-    if(rolePreviewActive() && !readRpc[name]) return previewBlocked();
-    return origRpc.apply(null, arguments);
-  };
-  if(sb.functions && sb.functions.invoke){
-    const origInvoke = sb.functions.invoke.bind(sb.functions);
-    sb.functions.invoke = function(){
-      return rolePreviewActive() ? previewBlocked() : origInvoke.apply(null, arguments);
-    };
-  }
-  if(sb.storage && sb.storage.from){
-    const origStorageFrom = sb.storage.from.bind(sb.storage);
-    sb.storage.from = function(bucket){
-      const b = origStorageFrom(bucket);
-      ['upload','update','remove','move','copy'].forEach(m => {
-        if(typeof b[m] !== 'function') return;
-        const orig = b[m].bind(b);
-        b[m] = function(){ return rolePreviewActive() ? previewBlocked() : orig.apply(null, arguments); };
-      });
-      return b;
-    };
-  }
-  if(sb.auth && sb.auth.updateUser){
-    const origUpdateUser = sb.auth.updateUser.bind(sb.auth);
-    sb.auth.updateUser = function(){
-      return rolePreviewActive() ? previewBlocked() : origUpdateUser.apply(null, arguments);
-    };
-  }
 }
 Object.assign(ACTIONS, { rolePreviewExit: () => exitRolePreview() });
 
@@ -6904,7 +6849,6 @@ if(!REAL.configured || !window.supabase){
     auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true},
     global: {headers: {'x-device-id': REAL.deviceId}}
   });
-  installPreviewWriteGuard();
   REAL.sb.auth.onAuthStateChange(function(event, session){
     REAL.user = session ? session.user : null;
     if(REAL.user) setTimeout(() => loadAccount(false), 0);
