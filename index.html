@@ -712,6 +712,38 @@ body.sheet-open .installBanner{display:none!important}
 .levelSticky .btn{min-height:48px}
 @media(max-width:600px){.levelGrid,.levelAnswerGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.levelGrid .field{flex:none}.levelSteps{grid-template-columns:repeat(2,minmax(0,1fr))}.levelSticky .btn{flex:1 1 100%}}
 @media(max-width:380px){.levelGrid,.levelAnswerGrid{grid-template-columns:1fr}.levelGrid .wide{grid-column:auto}}
+
+/* ===== لمسات خفيفة 2027-01-02: منحنيات موحدة + دخول متدرج + سحب + كروت قرار (من غير أي رسم مستمر) ===== */
+:root{--ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.34,1.56,.64,1)}
+.btn,.chip,.iconBtn,.fxTab,.stepper button,.fxBranch,.fxPerson{transition:transform .18s var(--spring),background .18s var(--ease),border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.btn:active,.chip:active,.iconBtn:active,.fxTab:active{transform:scale(.96)}
+.bar i,.levelProgress i,.strengthBar i{transition:width .6s var(--ease)}
+.sheet{animation:up .32s var(--ease)}
+.toast{transition:opacity .3s var(--ease),transform .3s var(--spring)}
+.fxBranch::after{animation:none}
+[data-roll]{font-variant-numeric:tabular-nums}
+@keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#app.stagger .stats>*,#app.stagger .fxGrid>*,#app.stagger .grid>.bItem{animation:riseIn .45s var(--ease) both}
+#app.stagger .stats>*:nth-child(2),#app.stagger .fxGrid>*:nth-child(2),#app.stagger .grid>.bItem:nth-child(2){animation-delay:.05s}
+#app.stagger .stats>*:nth-child(3),#app.stagger .fxGrid>*:nth-child(3),#app.stagger .grid>.bItem:nth-child(3){animation-delay:.1s}
+#app.stagger .stats>*:nth-child(4),#app.stagger .fxGrid>*:nth-child(4),#app.stagger .grid>.bItem:nth-child(4){animation-delay:.15s}
+#app.stagger .fxGrid>*:nth-child(5),#app.stagger .grid>.bItem:nth-child(5){animation-delay:.2s}
+#app.stagger .fxGrid>*:nth-child(6),#app.stagger .grid>.bItem:nth-child(6){animation-delay:.25s}
+.dragHandle{width:34px;height:40px;flex:none;border-radius:12px;border:1px dashed rgba(196,181,253,.45);background:transparent;color:var(--mut);font-size:16px;display:grid;place-items:center;padding:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.dragHandle:active{cursor:grabbing;color:#fff;border-color:var(--cyan)}
+.bItem{transition:border-color .18s var(--ease),box-shadow .18s var(--ease)}
+.bItem.dragging{position:relative;z-index:6;border-color:var(--cyan);box-shadow:0 18px 40px rgba(0,0,0,.5);opacity:.96}
+.bItem.dragTarget{border-color:rgba(34,211,238,.75);box-shadow:0 0 0 2px rgba(34,211,238,.35)}
+.decisionCard{border-inline-start:4px solid var(--gold)}
+.decisionBtns{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px;margin-top:10px}
+.decisionBtns .btn{min-height:46px;padding-inline:8px}
+.decisionBtns .btn.edit{border-color:rgba(251,191,36,.55);color:#fde68a}
+.decisionBtns .btn.reject{border-color:rgba(251,113,133,.5);color:#fecdd3;background:rgba(251,113,133,.08)}
+@media(max-width:420px){.decisionBtns{grid-template-columns:1fr 1fr}.decisionBtns .btn:first-child{grid-column:1/-1}}
+details.legacyInvite>summary{list-style:none;display:flex;align-items:center;gap:8px}
+details.legacyInvite>summary::-webkit-details-marker{display:none}
+details.legacyInvite>summary::after{content:"▾";margin-inline-start:auto;transition:transform .28s var(--ease)}
+details.legacyInvite[open]>summary::after{transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -1283,6 +1315,69 @@ function railLib(m){S.libMuscle=m;S.libSub='الكل';S.libLimit=36;go('lib',m==
 function railMyLib(m){S.myLibSection=m||'الكل';go('mylib','mylib-top')}
 const PILOT_NOTE='الحسابات والبرامج والتسجيلات محاكاة على الجهاز ده بس، ومش بتتزامن بين موبايل المدرب وموبايل المتدرب لسه. أزرار الواتساب وفيديوهات الشرح حقيقية وبتشتغل من الأرقام اللي بتتكتب في الحسابات.';
 function pilotBanner(){return '<div class="noteBox" style="margin-bottom:12px"><b>تجربة على نفس الجهاز</b> — '+PILOT_NOTE+'</div>'}
+
+/* ===== لمسات خفيفة: أرقام دوّارة + سحب وإفلات + فتح/قفل ناعم (تشتغل لحظة التفاعل بس) ===== */
+const __rollPrev={};
+function __reducedMotion(){return !!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
+function rollNums(){
+ document.querySelectorAll('.fxRingCenter b,.fxStat b,.fxMini b,.fxVal,.statNum').forEach(el=>{
+  const m=(el.textContent||'').trim().match(/^([+]?\d+(?:\.\d+)?)(٪|%)?$/);if(!m)return;
+  const target=parseFloat(m[1]),suffix=m[2]||'',dec=(m[1].split('.')[1]||'').length;
+  const sib=el.parentElement?el.parentElement.querySelector('span'):null;
+  const key=(S.screen||'')+'|'+el.className+'|'+(sib?sib.textContent.slice(0,40):'');
+  const from=__rollPrev[key]!==undefined?__rollPrev[key]:0;__rollPrev[key]=target;
+  const fmt=v=>(target>0&&m[1][0]==='+'?'+':'')+v.toFixed(dec)+suffix;
+  if(__reducedMotion()||from===target){el.textContent=fmt(target);return}
+  el.setAttribute('data-roll','1');const t0=performance.now(),dur=650;
+  const tick=t=>{const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+   el.textContent=fmt(from+(target-from)*e);if(p<1&&el.isConnected)requestAnimationFrame(tick)};
+  requestAnimationFrame(tick);
+ });
+}
+function initDrag(){
+ document.querySelectorAll('.dragHandle').forEach(handle=>{
+  handle.addEventListener('pointerdown',ev=>{
+   const itemEl=handle.closest('.bItem');if(!itemEl)return;
+   const grid=itemEl.parentElement,items=[...grid.querySelectorAll(':scope > .bItem')];
+   const from=items.indexOf(itemEl);if(from<0||items.length<2)return;
+   ev.preventDefault();handle.setPointerCapture(ev.pointerId);
+   const startY=ev.clientY,h=itemEl.offsetHeight+12;let to=from;
+   itemEl.classList.add('dragging');
+   const move=e=>{const dy=e.clientY-startY;
+    itemEl.style.transform='translateY('+dy+'px)';
+    to=Math.max(0,Math.min(items.length-1,from+Math.round(dy/h)));
+    items.forEach((el,i)=>el.classList.toggle('dragTarget',i===to&&i!==from))};
+   const up=()=>{handle.removeEventListener('pointermove',move);
+    handle.removeEventListener('pointerup',up);handle.removeEventListener('pointercancel',up);
+    itemEl.classList.remove('dragging');itemEl.style.transform='';
+    items.forEach(el=>el.classList.remove('dragTarget'));
+    if(to!==from){const a=S.builder.days[S.bDay].items;const[moved]=a.splice(from,1);a.splice(to,0,moved);render()}};
+   handle.addEventListener('pointermove',move);
+   handle.addEventListener('pointerup',up);
+   handle.addEventListener('pointercancel',up);
+  });
+ });
+}
+function initDetails(){
+ document.querySelectorAll('details.legacyInvite > summary').forEach(sum=>{
+  sum.addEventListener('click',ev=>{
+   const d=sum.parentElement;if(__reducedMotion()||!d.animate)return;
+   ev.preventDefault();const startH=d.offsetHeight;
+   if(d.open){const endH=sum.offsetHeight+16;
+    d.animate([{height:startH+'px'},{height:endH+'px'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'})
+     .onfinish=()=>{d.open=false};
+   }else{d.open=true;const endH=d.offsetHeight;
+    d.animate([{height:startH+'px'},{height:endH+'px'}],{duration:300,easing:'cubic-bezier(.22,1,.36,1)'})}
+  });
+ });
+}
+let __lastScreen='';
+function lightUiAfterRender(){
+ const app=$('#app');const key=(S.mode||'')+'/'+(S.screen||'');
+ app.classList.toggle('stagger',key!==__lastScreen);__lastScreen=key;
+ rollNums();initDrag();initDetails();
+}
+
 function render(){renderRail();const app=$('#app');
  if(!window.__GYMK_REAL_READY__){app.innerHTML='<section class="card hero" style="text-align:center;padding:44px 18px"><h1>GYMK Coach</h1><p class="sub">جاري تجهيز حسابك…</p></section>';return}
  if(!S.account)app.innerHTML=vAuth();
@@ -1297,6 +1392,7 @@ function render(){renderRail();const app=$('#app');
  else if(S.screen==='assess')app.innerHTML=vAssess();
  else if(S.screen==='master')app.innerHTML=vDash();
  app.innerHTML=pilotBanner()+app.innerHTML;
+ lightUiAfterRender();
 }
 /* ===== لوحة المدرب ===== */
 function adhTag(a){return a>=90?'<span class="tag g">التزام ممتاز</span>':a>=80?'<span class="tag c">التزام كويس</span>':'<span class="tag y">محتاج متابعة</span>'}
@@ -1831,7 +1927,7 @@ function vBuilder(){
  '<div class="dayTabs" style="margin-bottom:6px">'+p.days.map((d,i)=>
   '<button class="chip '+(i===S.bDay?'on':'')+'" style="padding:10px 16px" '+A('setBDay',i)+'>'+esc(d.name)+' ('+d.items.length+')</button>').join('')+
   '<button class="chip" style="padding:10px 16px;border-style:dashed" '+A('addMyDay')+'>+ اقترح انت يوم</button></div>'+
- secHead(4,'اليوم وتمارينه','اسم اليوم، وبعده تمارينه واحدة واحدة بمجموعاتها وعداتها وراحتها.','b-items')+
+ secHead(4,'اليوم وتمارينه','اسم اليوم، وبعده تمارينه واحدة واحدة بمجموعاتها وعداتها وراحتها. رتّبهم بسحب مقبض ⠿ أو بالأسهم ↑↓.','b-items')+
  '<section class="card"><div class="row"><div class="field" style="flex:2"><label class="f">اسم اليوم</label>'+
  '<input class="inp" value="'+esc(day.name)+'" '+AIn('dayName')+'></div>'+
  '<button class="btn sm" style="margin-top:18px" '+A('duplicateDay')+'>انسخ اليوم ده</button>'+
@@ -1853,6 +1949,7 @@ function bItem(it,i){
  return '<div class="bItem"><div class="row"><span class="stepNo">'+(i+1)+'</span>'+
  (it.ss?'<span class="tag y">سوبر سيت '+it.ss+'</span>':'')+
  '<div style="flex:1;min-width:130px"><h3 style="margin:0">'+e.name+'</h3><span class="small">'+e.muscle+' • '+e.equip+'</span></div>'+
+ '<button class="dragHandle" data-drag="'+i+'" aria-label="اسحب لترتيب التمرين" title="اسحب للترتيب">⠿</button>'+
  '<button class="iconBtn" '+A('moveItem',i,-1)+' aria-label="نقل لأعلى" '+(i===0?'disabled style="opacity:.35"':'')+'>↑</button>'+
  '<button class="iconBtn" '+A('moveItem',i,1)+' aria-label="نقل لأسفل" '+(i===day.items.length-1?'disabled style="opacity:.35"':'')+'>↓</button>'+
  '<button class="iconBtn" '+A('openExercise',e.id)+' aria-label="شرح التمرين">؟</button>'+
@@ -3367,6 +3464,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-chat-nutrition-videos1"></script>
+<script src="real.js?v=20270102-decision-after-day1"></script>
 </body>
 </html>

@@ -3088,7 +3088,8 @@ function workoutAiTextHas(text, words){
   return words.some(w => x.indexOf(w) >= 0);
 }
 function workoutAiSuggestions(t, session, history){
-  if(!t || !session || !session.feedback || !session.feedback.has) return [];
+  /* كارت القرار يظهر للمدرب بس بعد ما المتدرب يخلّص اليوم كله ويقفل اليوم ويبعت إحساسه. */
+  if(!t || !session || !session.completed || !session.feedback || !session.feedback.has) return [];
   const f = session.feedback;
   const prev = (history || workoutSessionsFor(t)).filter(x => x.key !== session.key && x.feedback && x.feedback.has);
   const doneRatio = session.exercises.length ? session.doneExercises / session.exercises.length : null;
@@ -3181,7 +3182,7 @@ function workoutAiSuggestionHtml(t, session, sug, compact){
   const priColor = sug.priority === 'عاجل' || sug.priority === 'عالية'
     ? 'background:rgba(220,38,38,.25);color:#fecaca'
     : sug.priority === 'متوسطة' ? 'background:rgba(245,158,11,.22);color:#fde68a' : '';
-  let h = '<div class="noteBox" style="margin-top:10px;text-align:right">' +
+  let h = '<div class="noteBox decisionCard" style="margin-top:10px;text-align:right">' +
     '<div class="row"><b style="flex:1;min-width:170px">' + esc(sug.title) + '</b>' +
     '<span class="tag" style="' + priColor + '">أولوية ' + esc(sug.priority) + '</span></div>' +
     '<p style="margin:7px 0">' + esc(decision && decision.decision === 'modified' && decision.coach_text
@@ -3210,29 +3211,27 @@ function workoutAiSuggestionHtml(t, session, sug, compact){
       '<button class="btn ghost sm" ' + A('workoutAiCancelModify', t.id, session.key, sug.key) + '>إلغاء التعديل</button></div>';
     return h + '</div>';
   }
-  h += '<div class="row" style="margin-top:9px">' +
-    '<button class="btn pri sm" ' + (busy ? 'disabled' : '') + ' ' +
-      A('workoutAiApprove', t.id, session.key, sug.key) + '>أوافق وأطبق</button>' +
-    '<button class="btn sm" ' + (busy ? 'disabled' : '') + ' ' +
-      A('workoutAiModify', t.id, session.key, sug.key) + '>أعدّل</button>' +
-    '<button class="btn ghost sm" ' + (busy ? 'disabled' : '') + ' ' +
-      A('workoutAiReject', t.id, session.key, sug.key) + '>أرفض</button></div>' +
+  h += '<div class="decisionBtns">' +
+    '<button class="btn pri" ' + (busy ? 'disabled' : '') + ' ' +
+      A('workoutAiApprove', t.id, session.key, sug.key) + '>✓ أوافق وأطبق</button>' +
+    '<button class="btn edit" ' + (busy ? 'disabled' : '') + ' ' +
+      A('workoutAiModify', t.id, session.key, sug.key) + '>✎ أعدّل</button>' +
+    '<button class="btn reject" ' + (busy ? 'disabled' : '') + ' ' +
+      A('workoutAiReject', t.id, session.key, sug.key) + '>✕ أرفض</button></div>' +
     '<p class="small" style="margin:7px 0 0">الذكاء الاصطناعي بيقترح بس — مفيش تطبيق أو إرسال غير بقرارك.</p>';
   return h + '</div>';
 }
 function workoutAiSuggestionsHtml(t, session, compact){
   if(!S.account || S.account.role !== 'coach') return '';
-  if(!session || !session.feedback || !session.feedback.has)
-    return '<div class="noteBox" style="margin-top:10px"><b>اقتراحات الذكاء الاصطناعي بناءً على إحساسه</b>' +
-      '<p class="small" style="margin:6px 0 0">لسه مفيش تمرينة وإحساس مبعوتين، فمفيش اقتراحات. أول ما المتدرب يقفل يومه ويبعت إحساسه هتظهر هنا.</p></div>';
+  if(!session || !session.completed || !session.feedback || !session.feedback.has) return '';
   const suggestions = workoutAiSuggestions(t, session);
   const rejected = suggestions.filter(sug => {
     const d = workoutAiDecisionFor(t, session, sug.key);
     return d && d.decision === 'rejected';
   }).length;
   const visible = suggestions.map(sug => workoutAiSuggestionHtml(t, session, sug, compact)).join('');
-  return '<section style="margin-top:12px"><h4 style="margin:0">اقتراحات الذكاء الاصطناعي بناءً على إحساسه</h4>' +
-    '<p class="small" style="margin:5px 0 0">مبنية على تمرينه وأوزانه وعداته وإحساسه ومقارنة بآخر تمرينات. انت اللي تقرر: أوافق وأطبق، أعدّل، أو أرفض.</p>' +
+  return '<section style="margin-top:12px"><h4 style="margin:0">خلّص اليوم كله ✓ — اقتراحات الذكاء الاصطناعي بناءً على إحساسه</h4>' +
+    '<p class="small" style="margin:5px 0 0">ظهرت بعد ما قفل يومه وبعت إحساسه، ومبنية على تمرينه وأوزانه وعداته ومقارنة بآخر تمرينات. انت اللي تقرر: أوافق وأطبق، أعدّل، أو أرفض.</p>' +
     (REAL.workoutAiError ? '<div class="errBox" style="margin-top:9px">' + esc(REAL.workoutAiError) + '</div>' : '') +
     (visible || '<p class="small" style="margin-top:9px">كل اقتراحات التمرينة دي اترفضت بقرارك ومش هتظهر تاني لنفس التمرينة.</p>') +
     (rejected && visible ? '<p class="small" style="margin-top:8px">في ' + rejected + ' اقتراح مرفوض محفوظ ومخفي لنفس التمرينة.</p>' : '') +
