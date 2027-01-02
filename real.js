@@ -6841,6 +6841,263 @@ render = function(){
   try{ injectRoleHeaderStrip(); }catch(e){}
 };
 
+
+/* ---------- weekly check-in: photos, measurements, habits ----------
+   Trainee sends weight/waist/photos(sleep/steps/water/food adherence);
+   linked coach sees latest, change, before/after and overdue alert.
+   Photos are private (bucket progress-photos, signed URLs only) and
+   compressed on the phone to <= ~350 KB each before upload.
+   Role-preview writes save for real (Eslam 2027-01-02). */
+const WC_BUCKET = 'progress-photos';
+const WC_MAX_BYTES = 350 * 1024;
+REAL.wcPhotos = {};      /* kind -> {file, url, kb} pending upload */
+REAL.wcSigned = {};      /* path -> signed url */
+REAL.wcSignedBusy = {};
+REAL.wcBusy = false;
+function wcWeeklyRows(t){
+  return dashCheckinsFor(t).filter(c => c && (c.kind === 'weekly' ||
+    c.waist_cm != null || c.photo_front || c.photo_side || c.photo_back ||
+    c.sleep_hours != null || c.steps != null || c.water_l != null))
+    .slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+}
+function wcDaysSince(row, now){
+  if(!row || !row.created_at) return null;
+  const d = Math.floor(((now || Date.now()) - new Date(row.created_at).getTime()) / 86400000);
+  return isFinite(d) ? d : null;
+}
+function wcOverdue(t, now){
+  const rows = wcWeeklyRows(t);
+  if(!rows.length) return {overdue:true, days:null, last:null};
+  const days = wcDaysSince(rows[0], now);
+  return {overdue: days !== null && days > 7, days, last: rows[0]};
+}
+function wcDelta(rows, key){
+  const vals = rows.filter(r => r[key] != null && isFinite(Number(r[key])));
+  if(vals.length < 2) return null;
+  return Math.round((Number(vals[0][key]) - Number(vals[vals.length - 1][key])) * 10) / 10;
+}
+function wcFmtDelta(v, unit){
+  if(v === null) return '';
+  return ' (' + (v > 0 ? '+' : '') + v + ' ' + unit + ' من أول تشيك إن)';
+}
+function wcDateAr(row){
+  if(!row || !row.created_at) return '';
+  try{ return new Date(row.created_at).toLocaleDateString('ar-EG',
+    {day:'numeric', month:'long'}); }catch(e){ return String(row.created_at).slice(0, 10); }
+}
+function wcPhotoHtml(path, label, row){
+  if(!path) return '';
+  const url = REAL.wcSigned[path];
+  if(!url) wcSign(path);
+  return '<figure style="margin:0;flex:1;min-width:110px">' +
+    (url ? '<img src="' + esc(url) + '" alt="' + esc(label) + '" loading="lazy" ' +
+      'style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;border:1px solid rgba(167,139,250,.35)">' :
+      '<div style="aspect-ratio:3/4;border-radius:14px;background:rgba(139,92,246,.14);display:flex;align-items:center;justify-content:center" class="small">بنجهز الصورة…</div>') +
+    '<figcaption class="small" style="text-align:center;margin-top:5px">' + esc(label) +
+    (row ? ' • ' + esc(wcDateAr(row)) : '') + '</figcaption></figure>';
+}
+function wcSign(path){
+  if(!REAL.sb || REAL.wcSigned[path] || REAL.wcSignedBusy[path]) return;
+  REAL.wcSignedBusy[path] = true;
+  REAL.sb.storage.from(WC_BUCKET).createSignedUrl(path, 3600).then(res => {
+    delete REAL.wcSignedBusy[path];
+    if(res && res.data && res.data.signedUrl){
+      REAL.wcSigned[path] = res.data.signedUrl; render();
+    }
+  }).catch(() => { delete REAL.wcSignedBusy[path]; });
+}
+function wcCompareHtml(rows){
+  const kinds = [['photo_front','أمامي'],['photo_side','جانبي'],['photo_back','خلفي']];
+  for(const [key, label] of kinds){
+    const withPhoto = rows.filter(r => r[key]);
+    if(withPhoto.length >= 2){
+      const latest = withPhoto[0], first = withPhoto[withPhoto.length - 1];
+      return '<h3 style="margin:14px 0 8px">قبل وبعد — ' + label + '</h3>' +
+        '<div class="row" style="align-items:flex-start;gap:10px">' +
+        wcPhotoHtml(first[key], 'قبل', first) + wcPhotoHtml(latest[key], 'بعد', latest) +
+        '</div><p class="small" style="margin:8px 0 0">الوزن: ' +
+        (first.weight_kg != null ? first.weight_kg + ' كجم' : '—') + ' ← ' +
+        (latest.weight_kg != null ? latest.weight_kg + ' كجم' : '—') +
+        ' • الوسط: ' + (first.waist_cm != null ? first.waist_cm + ' سم' : '—') + ' ← ' +
+        (latest.waist_cm != null ? latest.waist_cm + ' سم' : '—') + '</p>';
+    }
+  }
+  const one = rows.find(r => r.photo_front || r.photo_side || r.photo_back);
+  if(one) return '<h3 style="margin:14px 0 8px">صور التقدم</h3><div class="row" style="align-items:flex-start;gap:10px">' +
+    wcPhotoHtml(one.photo_front, 'أمامي', one) + wcPhotoHtml(one.photo_side, 'جانبي', one) +
+    wcPhotoHtml(one.photo_back, 'خلفي', one) +
+    '</div><p class="small">تشيك إن كمان بالصور والمقارنة قبل وبعد هتظهر هنا.</p>';
+  return '';
+}
+function wcLatestHtml(t, forCoach){
+  const rows = wcWeeklyRows(t);
+  const od = wcOverdue(t);
+  if(!rows.length)
+    return '<p class="sub">' + (forCoach
+      ? esc(String(t.name || 'العميل').split(' ')[0]) + ' لسه ما عملش تشيك إن أسبوعي بالصور والمقاسات.'
+      : 'لسه ما عملتش تشيك إن أسبوعي. اعمله مرة كل أسبوع عشان مدربك يشوف تقدمك.') + '</p>';
+  const r = rows[0];
+  const habits = [
+    r.sleep_hours != null ? 'نوم ' + r.sleep_hours + ' ساعة' : '',
+    r.steps != null ? 'خطوات ' + Number(r.steps).toLocaleString('en') : '',
+    r.water_l != null ? 'مية ' + r.water_l + ' لتر' : '',
+    r.nutrition_adherence != null ? 'التزام أكل ' + r.nutrition_adherence + '٪' : ''
+  ].filter(Boolean).join(' • ');
+  return '<div class="row" style="gap:8px;flex-wrap:wrap">' +
+    '<span class="tag ' + (od.overdue ? 'y' : 'g') + '">' +
+    (od.days === 0 ? 'آخر تشيك إن النهارده ✓'
+      : 'آخر تشيك إن من ' + od.days + ' يوم' + (od.overdue ? ' — اتأخر عن أسبوع' : ' ✓')) + '</span>' +
+    (r.weight_kg != null ? '<span class="tag">الوزن ' + r.weight_kg + ' كجم' + wcFmtDelta(wcDelta(rows, 'weight_kg'), 'كجم') + '</span>' : '') +
+    (r.waist_cm != null ? '<span class="tag">الوسط ' + r.waist_cm + ' سم' + wcFmtDelta(wcDelta(rows, 'waist_cm'), 'سم') + '</span>' : '') +
+    '</div>' +
+    (habits ? '<p class="small" style="margin:10px 0 0">' + esc(habits) + '</p>' : '') +
+    (r.notes ? '<p class="small" style="margin:6px 0 0">ملحوظة: ' + esc(r.notes) + '</p>' : '') +
+    wcCompareHtml(rows);
+}
+function wcCoachHtml(t){
+  if(!t) return '';
+  return secHead(8, 'تشيك إن الأسبوع', 'صور ومقاسات وعادات ' +
+      esc(String(t.name || 'العميل').split(' ')[0]) + ' — خاصة بيك وبينه بس.', 'wc-coach') +
+    '<section class="card">' + wcLatestHtml(t, true) + '</section>';
+}
+function wcFormHtml(t, own){
+  const od = wcOverdue(t);
+  const photoField = (kind, label) => {
+    const p = REAL.wcPhotos[kind];
+    return '<div class="field"><label class="f">صورة ' + label + ' (اختياري)</label>' +
+      (p ? '<img src="' + esc(p.url) + '" alt="صورة ' + label + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px">' +
+        '<span class="small">جاهزة • ' + p.kb + ' كيلوبايت بعد الضغط</span>' : '') +
+      '<input class="inp" type="file" accept="image/*" capture="environment" ' +
+      ACh('wcPhoto', kind) + ' aria-label="صورة ' + label + '"></div>';
+  };
+  return secHead(6, 'تشيك إن الأسبوع', 'وزنك ووسطك وصورك وعاداتك — لمدربك بس، ومفيش حد تاني يشوفها.', 'tr-checkin') +
+    '<section class="card">' +
+    (od.overdue ? '<span class="tag y">' + (od.last
+      ? 'اتأخرت: آخر تشيك إن من ' + od.days + ' يوم'
+      : 'أول تشيك إن ليك — اعمله دلوقتي') + '</span>' : '<span class="tag g">تشيك إن الأسبوع ده وصل ✓ تقدر تحدثه</span>') +
+    '<div class="grid two" style="margin-top:12px">' +
+    '<div class="field"><label class="f">الوزن (كجم)</label><input class="inp" id="wcWeight" type="number" step="0.1" min="21" max="399" inputmode="decimal" placeholder="مثال: 78.5"></div>' +
+    '<div class="field"><label class="f">مقاس الوسط (سم)</label><input class="inp" id="wcWaist" type="number" step="0.5" min="31" max="249" inputmode="decimal" placeholder="عند السرة"></div>' +
+    '<div class="field"><label class="f">نومك (ساعة)</label><input class="inp" id="wcSleep" type="number" step="0.5" min="0" max="24" inputmode="decimal" placeholder="مثال: 7"></div>' +
+    '<div class="field"><label class="f">خطواتك</label><input class="inp" id="wcSteps" type="number" min="0" max="200000" inputmode="numeric" placeholder="مثال: 8000"></div>' +
+    '<div class="field"><label class="f">المية (لتر)</label><input class="inp" id="wcWater" type="number" step="0.25" min="0" max="20" inputmode="decimal" placeholder="مثال: 2.5"></div>' +
+    '<div class="field"><label class="f">التزامك بالأكل ٪</label><input class="inp" id="wcFood" type="number" min="0" max="100" inputmode="numeric" placeholder="مثال: 80"></div>' +
+    photoField('front', 'أمامي') + photoField('side', 'جانبي') + photoField('back', 'خلفي') +
+    '</div>' +
+    '<p class="small">الصور اختيارية، وبتتضغط على موبايلك قبل الرفع (أقصى حاجة حوالي 350 كيلوبايت للصورة). خاصة بينك وبين مدربك بس.</p>' +
+    '<label class="f">ملحوظة لمدربك</label><textarea class="inp" id="wcNote" rows="2" placeholder="مثال: النوم اتحسن والجوع أقل"></textarea>' +
+    '<button class="btn pri" style="width:100%;margin-top:14px;padding:15px;font-size:15px" ' +
+    (REAL.wcBusy ? 'disabled' : A('wcSubmit', t.id)) + '>' +
+    (REAL.wcBusy ? 'بنبعت…' : 'ابعت تشيك إن الأسبوع ✓') + '</button>' +
+    '<div style="margin-top:16px">' + wcLatestHtml(t, false) + '</div></section>';
+}
+window.weeklyCheckinHtml = function(t, own){
+  if(!t || !REAL.profile) return '';
+  return wcFormHtml(t, own);
+};
+async function wcCompress(file){
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1080 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(bmp.width * scale));
+  canvas.height = Math.max(1, Math.round(bmp.height * scale));
+  canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  for(const q of [0.78, 0.68, 0.58, 0.48, 0.4]){
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', q));
+    if(blob && blob.size <= WC_MAX_BYTES)
+      return new File([blob], 'progress.jpg', {type:'image/jpeg'});
+    if(q === 0.4 && blob) return new File([blob], 'progress.jpg', {type:'image/jpeg'});
+  }
+  throw new Error('الصورة ما اتضغطتش');
+}
+window.wcPhotoPicked = async function(el, kind){
+  const file = el.files && el.files[0];
+  if(!file) return;
+  try{
+    toast('بنضغط الصورة…');
+    const small = await wcCompress(file);
+    if(small.size > 1024 * 1024){ toast('الصورة لسه كبيرة، جرّب صورة تانية'); return; }
+    if(REAL.wcPhotos[kind]) URL.revokeObjectURL(REAL.wcPhotos[kind].url);
+    REAL.wcPhotos[kind] = {file: small, url: URL.createObjectURL(small),
+      kb: Math.max(1, Math.round(small.size / 1024))};
+    render();
+  }catch(e){ toast('الصورة دي ما اتقرتش، جرّب غيرها'); }
+};
+function wcNum(id){
+  const el = document.getElementById(id);
+  const v = el ? parseFloat(el.value) : NaN;
+  return isFinite(v) ? v : null;
+}
+window.wcSubmit = async function(tid){
+  if(REAL.wcBusy) return;
+  const t = trainees.find(x => x.id === tid);
+  if(!t || !REAL.profile || !REAL.sb){ toast('سجل دخولك الأول'); return; }
+  const ownTrainee = REAL.profile.role === 'trainee' && tid === REAL.profile.id;
+  const coachId = ownTrainee ? (REAL.coach && REAL.coach.id) : REAL.profile.id;
+  if(!coachId){ toast('لسه من غير مدرب مرتبط'); return; }
+  const row = {kind:'weekly', trainee_id: tid, coach_id: coachId,
+    weight_kg: wcNum('wcWeight'), waist_cm: wcNum('wcWaist'),
+    sleep_hours: wcNum('wcSleep'), steps: wcNum('wcSteps'),
+    water_l: wcNum('wcWater'), nutrition_adherence: wcNum('wcFood'),
+    notes: (document.getElementById('wcNote') || {}).value || null};
+  if(row.weight_kg === null && row.waist_cm === null &&
+     !Object.keys(REAL.wcPhotos).length){
+    toast('اكتب وزنك أو وسطك أو حط صورة على الأقل'); return;
+  }
+  REAL.wcBusy = true; render();
+  const uploaded = [];
+  try{
+    for(const kind of ['front','side','back']){
+      const p = REAL.wcPhotos[kind];
+      if(!p) continue;
+      const path = tid + '/' + Date.now() + '-' + kind + '.jpg';
+      const up = await REAL.sb.storage.from(WC_BUCKET).upload(path, p.file,
+        {contentType:'image/jpeg', upsert:false});
+      if(up.error) throw up.error;
+      uploaded.push(path);
+      row['photo_' + kind] = path;
+    }
+    const ins = await REAL.sb.from('check_ins').insert(row).select().single();
+    if(ins.error) throw ins.error;
+    if(REAL.dashboardData) REAL.dashboardData.checkins =
+      [ins.data].concat(REAL.dashboardData.checkins || []);
+    Object.values(REAL.wcPhotos).forEach(p => URL.revokeObjectURL(p.url));
+    REAL.wcPhotos = {};
+    toast('وصل تشيك إن الأسبوع لمدربك ✓');
+  }catch(err){
+    if(uploaded.length)
+      try{ await REAL.sb.storage.from(WC_BUCKET).remove(uploaded); }catch(e){}
+    toast('التشيك إن ما اتبعتش — ' + errAr(err));
+  }
+  REAL.wcBusy = false; render();
+};
+/* coach follow-up alert: weekly check-in overdue (> 7 days or never) */
+const baseWcDashCoachAlerts = dashCoachAlerts;
+dashCoachAlerts = function(now){
+  const alerts = baseWcDashCoachAlerts(now);
+  (trainees || []).forEach(t => {
+    if(!t.programSent) return;
+    const od = wcOverdue(t, now);
+    if(od.overdue) alerts.push({kind:'weekly-checkin', urgent:false, trainee:t,
+      traineeId:t.id, traineeName:t.name,
+      title:'تشيك إن ' + t.name + ' الأسبوعي ' + (od.last ? 'اتأخر' : 'لسه ما اتعملش'),
+      text: od.last ? 'آخر تشيك إن بالصور والمقاسات من ' + od.days + ' يوم — كلّمه يعمله.'
+                    : 'لسه ما عملش تشيك إن بالصور والمقاسات — كلّمه يعمله.',
+      label:'افتح ملفه', actionLabel:'افتح ملفه', action:'detail', actionArg:t.id});
+  });
+  return alerts;
+};
+/* client profile: weekly check-in card under the client dashboard */
+const baseWcTDetail = vTDetail;
+vTDetail = function(){
+  const base = baseWcTDetail();
+  const t = trainees.find(x => x.id === S.detailTrainee) || trainees[0];
+  if(!t || !(REAL.profile && isCoachLikeProfile(REAL.profile))) return base;
+  return base + wcCoachHtml(t);
+};
+window.GYMK_WEEKLY = {wcWeeklyRows, wcOverdue, wcDelta, wcCompareHtml, wcLatestHtml};
+
+
 /* ---------- init ---------- */
 trainees = [];
 S.account = null; S.selTrainee = null; S.aiTrainee = null;

@@ -1293,6 +1293,7 @@ function railPanel(key){
   ch('تمرين النهارده','',A('railGo','trainee','tr-week')),
   ch('ملخص جدولك','جدولك كله بسرعة',A('railGo','trainee','tr-brief')),
   ch('تغذيتك','وجباتك ووزنك',A('railGo','trainee','tr-food')),
+  ch('تشيك إن الأسبوع','صور ومقاسات وعادات',A('railGo','trainee','tr-checkin')),
   ch('تمارين النهارده','سجل كل مجموعة',A('railGo','trainee','tr-ex')),
   ch('إنهاء اليوم','حسيت بإيه؟',A('railGo','trainee','tr-finish'))]};
 }
@@ -2388,7 +2389,7 @@ function vTrainee(){
  journeyHtml()+
  (isOwn?'':'<div class="row" style="margin:14px 0 6px"><span class="small" style="font-weight:800">بتعاين حساب مين؟</span>'+
   trainees.map(x=>'<button class="chip '+(x.id===t.id?'on':'')+'" '+A('selTrainee',x.id)+'>'+x.name+'</button>').join('')+'</div>')+
- jumpBar([['tr-week','تمرين النهارده'],['tr-brief','ملخص جدولك'],['tr-food','تغذيتك'],['tr-ex','تمارين النهارده'],['tr-finish','إنهاء اليوم']])+
+ jumpBar([['tr-week','تمرين النهارده'],['tr-brief','ملخص جدولك'],['tr-food','تغذيتك'],['tr-checkin','تشيك إن الأسبوع'],['tr-ex','تمارين النهارده'],['tr-finish','إنهاء اليوم']])+
  secHead(1,'تمرين النهارده','','tr-week')+
  '<section class="card hero"><div class="row"><div class="avatar">'+initials(t.name)+'</div>'+
  '<div style="flex:1;min-width:150px"><h2 style="margin:0">أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'</h2>'+
@@ -2408,6 +2409,7 @@ function vTrainee(){
  '<section class="card">'+briefHtml(t.program,t,t.briefMeta?{start:t.briefMeta.start,weeks:t.briefMeta.weeks,msg:t.briefMeta.msg}:{})+'</section>'+
  secHead(3,'تغذيتك','وجباتك ووزنك.','tr-food')+
  nutritionCard(t)+
+ (window.weeklyCheckinHtml?weeklyCheckinHtml(t,isOwn):'')+
  secHead(4,'تمارين النهارده','سجل كل مجموعة وعلّم عليها أول بأول.','tr-ex')+
  '<div class="grid">'+day.items.map((it,i)=>traineeItem(t,it,i)).join('')+'</div>'+
  secHead(5,'إنهاء اليوم','قول لمدربك حسيت بإيه.','tr-finish')+
@@ -3165,6 +3167,8 @@ function assessAdd(){const a=assessCalc();if(!a){toast('دخّل وزن وطول
  go('ai');toast('اتضاف '+name+' لمتدربينك — راجع خطته واعتمدها وابعتها من هنا')}
 /* ===== ربط كل الأحداث (بدون inline handlers) ===== */
 const ACTIONS={
+ wcSubmit:(el,id)=>window.wcSubmit&&wcSubmit(id),
+ wcPhoto:(el,kind)=>window.wcPhotoPicked&&wcPhotoPicked(el,kind),
  setMode:(el,m)=>setMode(m),
  go:(el,scr)=>go(scr),
  jump:(el,id)=>jumpTo(id),
@@ -3520,6 +3524,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-chat-badge-visible1"></script>
+<script src="real.js?v=20270102-weekly-checkin1"></script>
 </body>
 </html>
