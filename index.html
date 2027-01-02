@@ -1326,8 +1326,8 @@ function renderRail(){
  h+=secs.map((s,i)=>{
   const badge=s.key==='followup'&&window.GYMK_FOLLOWUP_BADGE?Number(window.GYMK_FOLLOWUP_BADGE())||0:s.key==='chat'&&window.GYMK_CHAT_BADGE?Number(window.GYMK_CHAT_BADGE())||0:0;
   return '<button class="railBtn'+(railActive(s.key)?' on':'')+(S.railSection===s.key?' panelOn':'')+'" style="--i:'+i+'" '+
-  A('railSection',s.key)+' aria-label="'+s.label+(badge?' — '+badge+' تنبيه':'')+'" aria-expanded="'+(S.railSection===s.key)+'"'+(railActive(s.key)?' aria-current="page"':'')+
-  '><span class="railIco">'+railIcon(s.icon)+(badge?'<span class="redDot railBadge" aria-hidden="true">'+(badge>99?'99+':badge)+'</span>':'')+'</span><span class="railLbl">'+s.label+'</span></button>'}).join('');
+  A('railSection',s.key)+' aria-label="'+s.label+(badge?' — '+badge+(s.key==='chat'?' رسالة جديدة':' تنبيه'):'')+'" aria-expanded="'+(S.railSection===s.key)+'"'+(railActive(s.key)?' aria-current="page"':'')+
+  '><span class="railIco">'+railIcon(s.icon)+(badge?'<span class="redDot railBadge" aria-hidden="true">'+(badge>9?'9+':badge)+'</span>':'')+'</span><span class="railLbl">'+s.label+'</span></button>'}).join('');
  h+='<div class="railSpacer"></div><div class="railSep"></div>';
  if(S.account.role==='coach'&&!S.account.isMaster){
   h+=S.mode==='coach'
@@ -3520,6 +3520,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-preview-saves1"></script>
+<script src="real.js?v=20270102-chat-badge1"></script>
 </body>
 </html>

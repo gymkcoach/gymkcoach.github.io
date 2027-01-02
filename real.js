@@ -1670,6 +1670,7 @@ async function loadCoachData(){
   else { S.mode = 'coach'; if(S.screen === 'trainee' && !S.selTrainee) S.screen = 'dash'; }
   if(!S.selTrainee || !trainees.find(t => t.id === S.selTrainee)) S.selTrainee = trainees.length ? trainees[0].id : null;
   S.aiTrainee = S.selTrainee;
+  loadChatUnread(); /* شارة الشات الحمرا تظهر من أول ما يفتح، مش بعد 30 ثانية */
 }
 async function loadTraineeData(){
   const me = REAL.profile.id;
@@ -1702,6 +1703,7 @@ async function loadTraineeData(){
     : {name: 'لسه من غير مدرب', contact:'', whatsapp:''};
   S.account = {role:'trainee', traineeId: me, name: REAL.profile.display_name};
   S.mode = 'trainee'; S.screen = 'trainee'; S.selTrainee = me; S.trialTraineeId = me;
+  loadChatUnread(); /* شارة الشات الحمرا تظهر من أول ما يفتح، مش بعد 30 ثانية */
 }
 async function registerDeviceGate(){
   // Returns 'approved' when account data may load; otherwise sets REAL.gate
@@ -1851,6 +1853,7 @@ async function logout(){
   REAL.inviteConflict = false; REAL.passwordMsg = ''; REAL.passwordError = '';
   REAL.authDraft = {username: (REAL.authDraft && REAL.authDraft.username) || ''};
   REAL.rolePreview = null;
+  if(REAL.chat) REAL.chat = {traineeId:null, messages:[], unread:0, unreadBy:{}, loading:false, error:''};
   S.account = null; trainees = []; S.screen = 'dash'; S.mode = 'coach'; S.railSection = null;
   REAL.authRole = keepInvite ? 'trainee' : (prevRole === 'trainee' ? 'trainee' : 'coach');
   clearPending();
@@ -6307,7 +6310,7 @@ function vChatHtml(){
       trainees.map(x => {
         const un = REAL.chat.unreadBy[x.id] || 0;
         return '<button class="chip ' + (x.id === sel ? 'on' : '') + '" ' + A('chatOpen', x.id) + '>' +
-          esc(x.name) + (un ? ' <span class="redDot" aria-label="' + un + ' رسالة جديدة">' + un + '</span>' : '') + '</button>';
+          esc(x.name) + (un ? ' <span class="redDot" aria-label="' + un + ' رسالة جديدة">' + (un > 9 ? '9+' : un) + '</span>' : '') + '</button>';
       }).join('') + '</div></section>';
     if(t) h += '<section class="card" id="chat-thread"><h2 style="margin-top:0">مع ' + esc(t.name) + '</h2>' +
       chatThreadHtml(t.name) + '</section>';
@@ -6551,11 +6554,15 @@ Object.assign(ACTIONS, {
 });
 
 /* light polling: unread badge + open thread refresh */
-setInterval(() => {
-  if(!S.account || !REAL.profile) return;
+function chatPollTick(){
+  if(!S.account || !REAL.profile || document.hidden) return;
   loadChatUnread();
   if(S.screen === 'chat' && REAL.chat.traineeId) loadChatThread(REAL.chat.traineeId, true);
-}, 30000);
+}
+setInterval(chatPollTick, 30000);
+/* أول ما يرجع للتطبيق الشارة تتحدث على طول، من غير ريفريش */
+document.addEventListener('visibilitychange', () => { if(!document.hidden) chatPollTick(); });
+window.addEventListener('focus', chatPollTick);
 
 /* ---------- master screen routing ---------- */
 const _renderReal = render;
@@ -6852,7 +6859,7 @@ if(!REAL.configured || !window.supabase){
   REAL.sb.auth.onAuthStateChange(function(event, session){
     REAL.user = session ? session.user : null;
     if(REAL.user) setTimeout(() => loadAccount(false), 0);
-    else if(event === 'SIGNED_OUT'){ REAL.profile = null; REAL.gate = null; REAL.credSuccess = null; S.account = null; trainees = []; render(); }
+    else if(event === 'SIGNED_OUT'){ REAL.profile = null; REAL.gate = null; REAL.credSuccess = null; if(REAL.chat) REAL.chat = {traineeId:null, messages:[], unread:0, unreadBy:{}, loading:false, error:''}; S.account = null; trainees = []; render(); }
   });
   REAL.sb.auth.getSession().then(function(res){
     REAL.user = res.data && res.data.session ? res.data.session.user : null;
