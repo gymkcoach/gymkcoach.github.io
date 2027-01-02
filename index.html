@@ -744,6 +744,43 @@ details.legacyInvite>summary{list-style:none;display:flex;align-items:center;gap
 details.legacyInvite>summary::-webkit-details-marker{display:none}
 details.legacyInvite>summary::after{content:"▾";margin-inline-start:auto;transition:transform .28s var(--ease)}
 details.legacyInvite[open]>summary::after{transform:rotate(180deg)}
+
+/* ===== هيدر بالتخصص + شريط العملاء + بحث وفلتر + كارت حساب صغير ===== */
+.roleHead{margin-bottom:12px;padding:16px}
+.roleHeadTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.roleLogo{width:52px;height:52px;border-radius:16px;flex:none;object-fit:cover;border:1px solid var(--line)}
+.roleHeadTop h1{font-size:21px;margin:0}
+.roleHeadTop .sub{margin:2px 0 0}
+.roleStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.roleStat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:16px;padding:10px 8px;text-align:center;min-width:0}
+.roleStat b{display:block;font-size:20px;line-height:1.2}
+.roleStat span{font-size:11.5px;color:var(--mut);font-weight:800}
+.roleHeadBtn{margin-top:12px}
+.roleAlert{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.4);border-radius:16px;padding:11px 13px}
+.roleAlert.ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.35)}
+.roleAlert b{flex:1;min-width:150px}
+.clientStripWrap{margin-bottom:12px;padding:12px 14px}
+.clientSearchRow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.clientSearchRow .inp{flex:1;min-width:150px;min-height:42px}
+.clientChips{display:flex;gap:6px;flex-wrap:wrap}
+.clientChips .chip{min-height:36px;padding:6px 12px}
+.clientChips .chip.on{background:linear-gradient(135deg,var(--vio),var(--vio2));color:#fff;border-color:transparent}
+.clientStrip{display:flex;gap:14px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.clientStrip::-webkit-scrollbar{display:none}
+.clientDot{background:none;border:0;padding:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:5px;flex:none;width:58px;color:var(--mut)}
+.clientCircle{position:relative;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:17px;color:#fff;background:linear-gradient(135deg,#312e81,#6d28d9);border:2px solid transparent}
+.clientDot.on .clientCircle{border-color:var(--vio);box-shadow:0 0 0 3px rgba(139,92,246,.35)}
+.clientDot.on{color:#fff}
+.clientFlag{position:absolute;top:-1px;inset-inline-end:-1px;width:14px;height:14px;border-radius:50%;border:2px solid var(--bg2)}
+.clientFlag.red{background:#f43f5e}
+.clientFlag.yellow{background:var(--gold)}
+.clientName{font-size:11.5px;font-weight:800;max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clientNone{display:none;margin:10px 0 0}
+.accountFoot{margin-top:16px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.accountFoot .who{flex:1;min-width:150px;font-size:12.5px;line-height:1.7;color:var(--mut);overflow-wrap:anywhere}
+.accountFoot .who b{color:var(--txt)}
+.accountFoot .btn{flex:none}
+@media(max-width:480px){.roleStats{grid-template-columns:repeat(3,1fr)}.roleHeadTop h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -3464,6 +3501,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-simple-words1"></script>
+<script src="real.js?v=20270102-role-header-strip1"></script>
 </body>
 </html>

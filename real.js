@@ -760,16 +760,7 @@ pilotBanner = function(){
       '<div class="row" style="margin-top:10px"><button class="btn sm gold" ' + A('realLogoutInvite') + '>خروج ودخول كمتدرب</button>' +
       '<button class="btn sm" ' + A('realCopyInviteLink') + '>انسخ اللينك</button>' +
       '<button class="btn sm ghost" ' + A('realDismissInvite') + '>تجاهل</button></div></div>';
-  if(REAL.profile && S.account)
-    return '<div class="okBox" style="margin-bottom:12px"><div class="row"><span style="flex:1;min-width:0"><b>داخل بحسابك ✓</b> ' +
-      esc(REAL.profile.display_name) + ' (' + roleLabelAr(REAL.profile.role) + ')' +
-      (isCoachLikeProfile(REAL.profile) && REAL.user && REAL.user.email && !isInternalEmail(REAL.user.email)
-        ? ' • <span dir="ltr">' + esc(REAL.user.email) + '</span>' : '') +
-      (REAL.profile.username
-        ? ' • اسم المستخدم: <span dir="ltr">' + esc(REAL.profile.username) + '</span>' : '') +
-      '</span>' +
-      '<button class="btn sm" ' + A('realRefresh') + '>حدّث</button>' +
-      '<button class="btn sm ghost" ' + A('realLogout') + '>تسجيل خروج</button></div></div>';
+  if(REAL.profile && S.account) return ''; /* كارت الحساب صغّر ونزل تحت خالص */
   return '<div class="noteBox" style="margin-bottom:12px"><b>GYMK Coach</b> — المدرب بكود من الماستر وموافقته. المتدرب بكود من مدربه أو باسم مستخدم وكلمة سر مؤقتة. الإيميل للتأكيد والاستعادة بس.</div>';
 };
 
@@ -6575,6 +6566,195 @@ render = function(){
     return;
   }
   _renderReal();
+};
+
+
+/* ===== هيدر بالتخصص + شريط العملاء + بحث وفلتر سريع =====
+   الماستر هيدر إدارة، المدرب هيدر تنبيه، المتدرب هيدر تمرين النهاردة.
+   الأرقام حقيقية من البيانات. كارت الحساب صغير تحت خالص. */
+function clientFlags(t){
+  const info = traineeAlertInfo(t.id);
+  const sub = info ? info.subscription : subInfo(null);
+  const attention = !!(info && ((info.irregularity && info.irregularity.irregular) || info.workoutSevere ||
+    (t.levelAssessment && t.levelAssessment.status === 'submitted')));
+  const soon = !!(sub && (sub.soon || sub.urgent));
+  return {attention, soon};
+}
+function roleStatHtml(n, label){
+  return '<div class="roleStat"><b>' + n + '</b><span>' + label + '</span></div>';
+}
+function roleHeadHtml(){
+  const p = REAL.profile;
+  const first = esc(String(p.display_name || '').split(' ')[0] || 'كابتن');
+  const logo = '<img class="roleLogo" src="icons/icon-192.png" alt="" onerror="this.style.display=\'none\'">';
+  if(isMasterProfile(p)){
+    const counts = masterPendingCounts(REAL.masterCoaches || []);
+    const pending = counts.pendingCoaches + counts.pendingDevices;
+    const subSoon = (REAL.masterCoaches || []).filter(c => c.role === 'coach')
+      .filter(c => { const i = subInfo(currentSubscription('coach', c.id)); return i.soon || i.urgent; }).length;
+    return '<section class="card hero roleHead"><div class="roleHeadTop">' + logo +
+      '<div style="flex:1;min-width:150px"><h1>أهلًا يا ' + first + '</h1>' +
+      '<p class="sub">انت الماستر — كل حاجة تحت إيدك.</p></div>' +
+      (pending ? '<span class="tag y">مستني موافقتك ' + pending + '</span>' : '<span class="tag g">مفيش طلبات</span>') +
+      '</div><div class="roleStats">' +
+      roleStatHtml(counts.coaches, 'مدربين') + roleStatHtml(pending, 'طلبات') +
+      roleStatHtml(subSoon, 'اشتراكات قربت') + '</div>' +
+      '<button class="btn pri roleHeadBtn" ' + A('railGo', 'master', '') + '>إدارة المدربين</button></section>';
+  }
+  if(isCoachLikeProfile(p)){
+    const alerts = dashCoachAlerts();
+    const top = alerts.find(a => a.urgent) || alerts[0] || null;
+    const committed = (trainees || []).filter(t => t.adherence >= 80).length;
+    let alertHtml;
+    if(!trainees.length){
+      alertHtml = '<div class="roleAlert ok"><b>لسه مفيش عملاء — ابدأ بأول عميل.</b>' +
+        '<button class="btn pri sm" ' + A('go', 'assess') + '>+ عميل جديد</button></div>';
+    }else if(top){
+      const t = top.trainee;
+      let btn = '';
+      if(t && waNum(t.whatsapp)) btn = waBtn(t.whatsapp, 'أهلًا يا ' + String(t.name || '').split(' ')[0] + '، عامل إيه؟', 'كلّمه واتساب', 'sm');
+      else if(t && top.action === 'build') btn = '<button class="btn pri sm" ' + A('buildFor', t.id) + '>ابنِ جدوله</button>';
+      else if(top.action === 'subscriptions') btn = '<button class="btn pri sm" ' + A('railGo', 'followup', 'dash-subscriptions') + '>راجع الاشتراك</button>';
+      else if(top.action === 'dash-devices') btn = '<button class="btn pri sm" ' + A('railGo', 'dash', 'dash-devices') + '>راجع الجهاز</button>';
+      else if(t) btn = '<button class="btn pri sm" ' + A('openTDetail', t.id) + '>افتح ملفه</button>';
+      alertHtml = '<div class="roleAlert"><b>يحتاج انتباهك: ' + esc(top.title || '') + '</b>' + btn + '</div>';
+    }else{
+      alertHtml = '<div class="roleAlert ok"><b>كل حاجة تمام — مفيش تنبيهات، عملاؤك على المسار.</b></div>';
+    }
+    return '<section class="card hero roleHead"><div class="roleHeadTop">' + logo +
+      '<div style="flex:1;min-width:150px"><h1>أهلًا يا ' + first + '</h1>' +
+      '<p class="sub">شغلك وعملاؤك في مكان واحد.</p></div></div>' + alertHtml +
+      '<div class="roleStats">' + roleStatHtml(trainees.length, 'عملاء') +
+      roleStatHtml(committed, 'ملتزمين') + roleStatHtml(alerts.length, 'تنبيهات') +
+      '</div></section>';
+  }
+  const t = trainees.find(x => x.id === S.selTrainee) || trainees[0] || null;
+  if(!t || !t.programSent || !t.program || !t.program.days || !t.program.days.length){
+    return '<section class="card hero roleHead"><div class="roleHeadTop">' + logo +
+      '<div style="flex:1;min-width:150px"><h1>أهلًا يا ' + first + '</h1>' +
+      '<p class="sub">مستني برنامجك — هيظهر هنا أول ما مدربك يبعته.</p></div></div>' +
+      '<button class="btn pri roleHeadBtn" ' + A('realRefresh') + '>حدّث — وصل برنامجي؟</button></section>';
+  }
+  const dayIdx = Math.min(Math.max(0, Number(S.traineeDayIdx) || 0), t.program.days.length - 1);
+  const day = t.program.days[dayIdx];
+  const weekDone = (t.weekDone || []).filter(Boolean).length;
+  const weekTarget = Math.max(1, Number(t.days) || t.program.days.length);
+  const doneToday = !!(S.dayCompleted && S.dayCompleted[t.id]);
+  return '<section class="card hero roleHead"><div class="roleHeadTop">' + logo +
+    '<div style="flex:1;min-width:150px"><h1>تمرين النهاردة — ' + esc(day.name) + '</h1>' +
+    '<p class="sub">تقدم أسبوعك: ' + weekDone + ' من ' + weekTarget + ' أيام.</p></div>' +
+    (doneToday ? '<span class="tag g">خلصت النهاردة ✓</span>' : '') + '</div>' +
+    '<button class="btn pri roleHeadBtn" ' + A('railGo', 'trainee', 'tr-ex') + '>' +
+    (doneToday ? 'شوف تمرينك' : 'ابدأ') + '</button></section>';
+}
+function clientStripHtml(){
+  if(!trainees.length) return '';
+  const f = REAL.clientFilter || (REAL.clientFilter = {q:'', chip:'all'});
+  const openId = S.screen === 'tdetail' ? S.detailTrainee :
+    (S.screen === 'trainee' ? S.selTrainee : null);
+  const flags = trainees.map(t => ({t, fl: clientFlags(t)}));
+  const attCount = flags.filter(x => x.fl.attention).length;
+  const soonCount = flags.filter(x => x.fl.soon).length;
+  const chip = (key, label) => '<button class="chip' + (f.chip === key ? ' on' : '') + '" ' +
+    A('clientChip', key) + ' aria-pressed="' + (f.chip === key) + '">' + label + '</button>';
+  return '<section class="card clientStripWrap" aria-label="عملاؤك">' +
+    '<div class="clientSearchRow"><input class="inp" id="clientSearch" type="search" placeholder="دوّر على عميل" value="' +
+    esc(f.q) + '" ' + AIn('clientSearch') + ' aria-label="دوّر على عميل">' +
+    '<div class="clientChips">' + chip('all', 'الكل (' + trainees.length + ')') +
+    chip('attention', 'محتاج انتباه (' + attCount + ')') +
+    chip('soon', 'قرب التجديد (' + soonCount + ')') + '</div></div>' +
+    '<div class="clientStrip">' + flags.map(x => {
+      const t = x.t;
+      const dot = x.fl.attention ? '<span class="clientFlag red" title="محتاج انتباه"></span>' :
+        x.fl.soon ? '<span class="clientFlag yellow" title="اشتراكه قرب"></span>' : '';
+      return '<button class="clientDot' + (t.id === openId ? ' on' : '') + '" data-client-id="' + esc(t.id) +
+        '" data-name="' + esc(String(t.name || '').toLowerCase()) + '" data-att="' + (x.fl.attention ? 1 : 0) +
+        '" data-soon="' + (x.fl.soon ? 1 : 0) + '" ' + A('openTDetail', t.id) +
+        ' aria-label="افتح ' + esc(t.name) + '"><span class="clientCircle">' + esc(initials(t.name || '؟')) + dot +
+        '</span><span class="clientName">' + esc(String(t.name || '').split(' ')[0]) + '</span></button>';
+    }).join('') + '</div>' +
+    '<p class="small clientNone" id="clientNone">مفيش عميل مطابق — جرّب اسم تاني أو «الكل».</p></section>';
+}
+function applyClientFilter(){
+  const f = REAL.clientFilter || {q:'', chip:'all'};
+  const q = String(f.q || '').trim().toLowerCase();
+  const match = el => {
+    if(q && String(el.dataset.name || '').indexOf(q) < 0) return false;
+    if(f.chip === 'attention' && el.dataset.att !== '1') return false;
+    if(f.chip === 'soon' && el.dataset.soon !== '1') return false;
+    return true;
+  };
+  let shown = 0;
+  document.querySelectorAll('.clientDot').forEach(el => {
+    const ok = match(el); el.style.display = ok ? '' : 'none'; if(ok) shown++;
+  });
+  const none = document.getElementById('clientNone');
+  if(none) none.style.display = shown ? 'none' : 'block';
+  /* القائمة اللي تحت تتفلتر مع الشريط: كروت العملاء ومراحل المتابعة */
+  document.querySelectorAll('.tCard, .pipeCard').forEach(el => {
+    if(el.dataset.clientTagged !== '1'){
+      let id = null;
+      try{ const args = JSON.parse(el.dataset.args || '[]'); if(el.dataset.act === 'openTDetail') id = args[0]; }catch(e){}
+      const t = id ? trainees.find(x => x.id === id) : null;
+      if(!t) return;
+      const fl = clientFlags(t);
+      el.dataset.name = String(t.name || '').toLowerCase();
+      el.dataset.att = fl.attention ? '1' : '0';
+      el.dataset.soon = fl.soon ? '1' : '0';
+      el.dataset.clientTagged = '1';
+    }
+    el.style.display = match(el) ? '' : 'none';
+  });
+}
+function accountFootHtml(){
+  const p = REAL.profile;
+  const email = isCoachLikeProfile(p) && REAL.user && REAL.user.email && !isInternalEmail(REAL.user.email)
+    ? ' • <span dir="ltr">' + esc(REAL.user.email) + '</span>' : '';
+  const user = p.username ? ' • <span dir="ltr">' + esc(p.username) + '</span>' : '';
+  return '<section class="card accountFoot"><span class="who"><b>داخل بحسابك ✓</b> ' +
+    esc(p.display_name) + ' (' + roleLabelAr(p.role) + ')' + email + user + '</span>' +
+    '<button class="btn sm" ' + A('realRefresh') + '>حدّث</button>' +
+    '<button class="btn sm ghost" ' + A('realLogout') + '>تسجيل خروج</button></section>';
+}
+function injectRoleHeaderStrip(){
+  const app = document.getElementById('app');
+  if(!app || !S.account || !REAL.profile) return;
+  if(app.querySelector('.accountFoot')) return;
+  const headScreens = ['dash', 'master', 'followup', 'trainee', 'tdetail'];
+  const coachLike = isCoachLikeProfile(REAL.profile);
+  const stripScreens = ['dash', 'followup', 'tdetail', 'trainee'];
+  let top = '';
+  if(headScreens.indexOf(S.screen) >= 0) top += roleHeadHtml();
+  if(coachLike && stripScreens.indexOf(S.screen) >= 0) top += clientStripHtml();
+  if(top) app.insertAdjacentHTML('afterbegin', top);
+  app.insertAdjacentHTML('beforeend', accountFootHtml());
+  if(coachLike && stripScreens.indexOf(S.screen) >= 0){
+    applyClientFilter();
+    const on = app.querySelector('.clientDot.on');
+    if(on && on.scrollIntoView) on.scrollIntoView({block:'nearest', inline:'center'});
+  }
+}
+Object.assign(ACTIONS, {
+  clientSearch: (el) => {
+    const f = REAL.clientFilter || (REAL.clientFilter = {q:'', chip:'all'});
+    f.q = el.value;
+    REAL.dashboardSearch = el.value; /* بحث المتابعة الحالي يمشي معاه */
+    const dash = document.getElementById('dashSearch');
+    if(dash) dash.value = el.value;
+    applyClientFilter();
+  },
+  clientChip: (el, key) => {
+    const f = REAL.clientFilter || (REAL.clientFilter = {q:'', chip:'all'});
+    f.chip = key;
+    document.querySelectorAll('.clientChips .chip').forEach(c => c.classList.remove('on'));
+    el.classList.add('on');
+    applyClientFilter();
+  }
+});
+const _renderRoleHeader = render;
+render = function(){
+  _renderRoleHeader();
+  try{ injectRoleHeaderStrip(); }catch(e){}
 };
 
 /* ---------- init ---------- */
