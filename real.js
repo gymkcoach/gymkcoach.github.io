@@ -6226,14 +6226,19 @@ function chatPair(traineeId){
 async function loadChatUnread(){
   if(!REAL.sb || !REAL.profile) return;
   try{
-    const {data, error} = await REAL.sb.from('chat_messages')
+    /* غير المقروء = رسايل جاية لي أنا (مش أنا اللي بعتها) ولسه ما اتقرتش.
+       بنفلتر بجهتي صراحة: المدرب coach_id، والمتدرب trainee_id. */
+    let q = REAL.sb.from('chat_messages')
       .select('coach_id,trainee_id,sender_id')
-      .is('read_at', null).neq('sender_id', REAL.profile.id).limit(500);
+      .is('read_at', null).neq('sender_id', REAL.profile.id);
+    q = chatIsCoach() ? q.eq('coach_id', REAL.profile.id) : q.eq('trainee_id', REAL.profile.id);
+    const {data, error} = await q.limit(500);
     if(error) return;
     const by = {};
     (data || []).forEach(m => { const k = chatIsCoach() ? m.trainee_id : m.coach_id; by[k] = (by[k] || 0) + 1; });
     const total = (data || []).length;
-    const changed = total !== REAL.chat.unread;
+    const changed = total !== REAL.chat.unread ||
+      JSON.stringify(by) !== JSON.stringify(REAL.chat.unreadBy || {});
     REAL.chat.unread = total; REAL.chat.unreadBy = by;
     if(changed && S.account) renderRail();
   }catch(e){}
@@ -6278,13 +6283,19 @@ function chatThreadHtml(otherName){
   if(REAL.chat.loading) h += '<p class="sub">بنحمّل الرسايل…</p>';
   else if(REAL.chat.error) h += '<div class="noteBox">الرسايل ما ظهرتش: ' + esc(REAL.chat.error) + '</div>';
   else if(!msgs.length) h += '<p class="sub">لسه مفيش رسايل مع ' + esc(otherName) + '. ابعت أول رسالة 👇</p>';
+  /* رسايلي أنا يمين وبنفسجي، ورسايل الطرف التاني شمال وفاتحة،
+     واسم اللي بعت باين فوق كل رسالة عشان المحادثة تتقرى على طول. */
   h += msgs.map(m => {
     const mine = m.sender_id === me;
     return '<div style="align-self:' + (mine ? 'flex-start' : 'flex-end') + ';max-width:82%;' +
-      'background:' + (mine ? 'linear-gradient(135deg,rgba(124,58,237,.85),rgba(76,29,149,.85))' : 'rgba(148,163,255,.14)') + ';' +
-      'border:1px solid rgba(196,181,253,.35);border-radius:16px;padding:9px 13px">' +
-      '<div style="white-space:pre-wrap;word-break:break-word;color:#fff">' + esc(m.body) + '</div>' +
-      '<div class="small" style="margin-top:4px;opacity:.75">' + chatTime(m.created_at) +
+      'background:' + (mine ? 'linear-gradient(135deg,rgba(124,58,237,.92),rgba(76,29,149,.92))' : '#ece7ff') + ';' +
+      'color:' + (mine ? '#fff' : '#241547') + ';' +
+      'border:1px solid ' + (mine ? 'rgba(196,181,253,.45)' : 'rgba(124,58,237,.35)') + ';' +
+      'border-radius:' + (mine ? '16px 16px 4px 16px' : '16px 16px 16px 4px') + ';padding:9px 13px">' +
+      '<div style="font-size:11.5px;font-weight:800;opacity:.8;margin-bottom:3px">' +
+      esc(mine ? 'انت' : otherName) + '</div>' +
+      '<div style="white-space:pre-wrap;word-break:break-word">' + esc(m.body) + '</div>' +
+      '<div class="small" style="margin-top:4px;opacity:.75;color:inherit">' + chatTime(m.created_at) +
       (mine ? (m.read_at ? ' • اتقرت ✓✓' : ' • وصلت ✓') : '') + '</div></div>';
   }).join('') + '</div>';
   h += '<div class="row" style="margin-top:12px;align-items:flex-end">' +
@@ -6559,7 +6570,7 @@ function chatPollTick(){
   loadChatUnread();
   if(S.screen === 'chat' && REAL.chat.traineeId) loadChatThread(REAL.chat.traineeId, true);
 }
-setInterval(chatPollTick, 30000);
+setInterval(chatPollTick, 10000); /* شارة الشات تبان بسرعة مع أي رسالة جديدة */
 /* أول ما يرجع للتطبيق الشارة تتحدث على طول، من غير ريفريش */
 document.addEventListener('visibilitychange', () => { if(!document.hidden) chatPollTick(); });
 window.addEventListener('focus', chatPollTick);
