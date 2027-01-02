@@ -2310,7 +2310,7 @@ function credSuccessHtml(){
     '<button class="btn sm" ' + A('realCopyCred','temp') + '>انسخ كلمة السر</button></div>' +
     '<div class="row">' +
     (waNum(c.whatsapp) ? waBtn(c.whatsapp, msg, 'ابعت البيانات واتساب لـ ' + esc(c.name.split(' ')[0]), 'sm')
-      : '<span class="small">مفيش واتساب. انسخ الرسالة وابعتها بنفسك.</span>') +
+      : '<span class="small">مفيش واتساب. انسخ الرسالة وابعتها بنفسك.</span>') + chatBtn(c.traineeId, 'sm') +
     '<button class="btn sm" ' + A('realCopyCred','message') + '>انسخ الرسالة</button>' +
     '<button class="btn sm ghost" ' + A('realDismissCred') + '>بعتها — اخفيها</button>' +
     '</div></div>';
@@ -5593,7 +5593,7 @@ function levelQuestionnaireHtml(t){
         :'<button class="btn gold" '+(REAL.levelBusy?'disabled ':'')+A('levelSubmit')+'>'+(REAL.levelBusy?'جاري الإرسال…':'ابعت لمدربي ✓')+'</button>')+
     '</div></div>'+
     '<div class="row" style="margin-top:12px">'+
-      (waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. أنا بجاوب أسئلة المستوى.','كلّم مدربك واتساب','sm'):'')+
+      (waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. أنا بجاوب أسئلة المستوى.','كلّم مدربك واتساب','sm'):'')+chatBtn(t.id,'sm')+
       '<button class="btn ghost sm" '+A('realLogout')+'>تسجيل خروج</button></div></section>';
 }
 function levelStatusCardHtml(t){
@@ -5605,7 +5605,7 @@ function levelStatusCardHtml(t){
       '<h2 style="margin-top:10px">وصلت لمدربك ✓</h2>'+
       '<p class="sub">المقترح: <b style="color:#fff">'+esc(row.suggested_level||sug.level)+'</b> (ثقة '+sug.confidence+'٪). المستوى النهائي والجدول قرار مدربك. افتكرت حاجة؟ عدّل وابعت تاني.</p>'+
       '<div class="row" style="margin-top:12px"><button class="btn" '+A('levelEdit')+'>عدّل إجاباتي</button>'+
-      (waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. بعت إجابات المستوى ✓','قول لمدربك واتساب','sm'):'')+'</div></section>';
+      (waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. بعت إجابات المستوى ✓','قول لمدربك واتساب','sm'):'')+chatBtn(t.id,'sm')+'</div></section>';
   }
   if(row.status==='reviewed'){
     return '<section class="card" style="border-color:rgba(52,211,153,.55)"><span class="tag g">المدرب راجع إجاباتك ✓</span>'+
@@ -6211,6 +6211,7 @@ document.addEventListener('keydown', function(e){
    supabase/chat_messages.sql). Nutrition: coach builds a structured meal
    plan, AI may propose a draft, coach approves/edits/rejects before send. */
 REAL.chat = {traineeId:null, messages:[], unread:0, unreadBy:{}, loading:false, error:''};
+window.GYMK_OPEN_CHAT = true; /* زرار الشات جنب واتساب يظهر في الحساب الحقيقي بس */
 REAL.nutri = {traineeId:null, draft:null, source:null, sending:false};
 
 function chatIsCoach(){ return !!(REAL.profile && (REAL.profile.role === 'coach' || REAL.profile.role === 'master')); }
@@ -6444,6 +6445,20 @@ nutritionCard = function(t){
 };
 
 Object.assign(ACTIONS, {
+  openChatWith: async (el, traineeId) => {
+    if(chatIsCoach()){
+      if(!trainees.some(x => x.id === traineeId)){ toast('العميل ده مش من عملائك'); return; }
+      REAL.chat.traineeId = traineeId;
+    }else{
+      if(!REAL.coach){ toast('لسه من غير مدرب، فمفيش محادثة دلوقتي'); return; }
+      REAL.chat.traineeId = REAL.profile.id;
+    }
+    REAL.chat.messages = []; REAL.chat.error = '';
+    closeSheet();
+    S.screen = 'chat'; S.railSection = null; render();
+    await loadChatThread(REAL.chat.traineeId);
+    jumpTo('chat-thread');
+  },
   chatOpen: async (el, traineeId) => {
     REAL.chat.traineeId = traineeId; REAL.chat.messages = []; render();
     await loadChatThread(traineeId);
@@ -6718,7 +6733,7 @@ function roleHeadHtml(){
     }else if(top){
       const t = top.trainee;
       let btn = '';
-      if(t && waNum(t.whatsapp)) btn = waBtn(t.whatsapp, 'أهلًا يا ' + String(t.name || '').split(' ')[0] + '، عامل إيه؟', 'كلّمه واتساب', 'sm');
+      if(t && waNum(t.whatsapp)) btn = waBtn(t.whatsapp, 'أهلًا يا ' + String(t.name || '').split(' ')[0] + '، عامل إيه؟', 'كلّمه واتساب', 'sm') + chatBtn(t.id, 'sm');
       else if(t && top.action === 'build') btn = '<button class="btn pri sm" ' + A('buildFor', t.id) + '>ابنِ جدوله</button>';
       else if(top.action === 'subscriptions') btn = '<button class="btn pri sm" ' + A('railGo', 'followup', 'dash-subscriptions') + '>راجع الاشتراك</button>';
       else if(top.action === 'dash-devices') btn = '<button class="btn pri sm" ' + A('railGo', 'dash', 'dash-devices') + '>راجع الجهاز</button>';

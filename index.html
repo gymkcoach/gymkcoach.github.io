@@ -1139,6 +1139,11 @@ function waBtn(phone,text,label,cls){
  return '<a class="btn wa '+(cls||'')+'" href="'+h+'" target="_blank" rel="noopener">'+label+'</a>'}
 function coachWa(){return S.coachProfile.whatsapp||S.coachProfile.contact||''}
 function waPromptBtn(label,msg){return '<button class="btn wa" '+A('waMissing',msg)+'>'+label+'</button>'}
+/* زرار الشات جنب واتساب: اختصار لنفس محادثة العميل، بيظهر في الحساب الحقيقي بس */
+function chatBtn(traineeId,cls){
+ if(!traineeId||!S.account||!window.GYMK_OPEN_CHAT)return '';
+ if(S.mode==='coach'&&!trainees.some(x=>x.id===traineeId))return '';
+ return '<button class="btn '+(cls||'')+'" '+A('openChatWith',traineeId)+' aria-label="افتح الشات">💬 الشات</button>'}
 function videoHtml(e){
  if(e.custom){
   if(e.videoPath)return '<div id="customVideoBox"><div class="noteBox"><b>فيديو المدرب الخاص</b> — بيجهّز الفيديو…</div></div><p class="small" style="margin-top:8px">الفيديو خاص بيك وبالمتدرب اللي بعته له بس.</p>';
@@ -2233,12 +2238,12 @@ function openBrief(mode,traineeId){
   '<button class="btn gold" style="padding:13px 22px" '+A('briefToAssign')+'>اختار العميل وابعت ←</button></div>';
  else if(mode==='assign')foot='<div class="row briefFoot"><button class="btn" '+A('briefToBuilder')+'>ارجع عدّل</button>'+
   '<button class="btn" '+A('copyBrief',mode)+'>انسخ الملخص</button>'+
-  (ctx.t&&waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
+  (ctx.t&&waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(String(ctx.t.name||'المتدرب').split(' ')[0])):'')+(ctx.t?chatBtn(ctx.t.id):'')+
   '<span class="spacer"></span>'+
   '<button class="btn gold" style="padding:13px 22px" '+A('confirmAssign')+'>ابعت لـ '+ctx.clients.length+' عميل ✓</button></div>';
  else if(mode==='sent')foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ الملخص</button>'+
-  (waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])):'')+
-  '<span class="spacer"></span><button class="btn" '+A('briefViewTrainee',ctx.t.id)+'>شوف شاشة '+esc(ctx.String(t.name||'المتدرب').split(' ')[0])+'</button>'+
+  (waNum(ctx.t.whatsapp)?waBtn(ctx.t.whatsapp,briefText(ctx.p,ctx.t,ctx.opts),'ابعت الملخص واتساب لـ '+esc(String(ctx.t.name||'المتدرب').split(' ')[0])):'')+chatBtn(ctx.t.id)+
+  '<span class="spacer"></span><button class="btn" '+A('briefViewTrainee',ctx.t.id)+'>شوف شاشة '+esc(String(ctx.t.name||'المتدرب').split(' ')[0])+'</button>'+
   '<button class="btn pri" '+A('closeSheet')+'>تمام</button></div>';
  else foot='<div class="row briefFoot"><button class="btn" '+A('copyBrief',mode,ctx.t.id)+'>انسخ الملخص</button>'+
   '<span class="spacer"></span><button class="btn pri" '+A('closeSheet')+'>تمام</button></div>';
@@ -2314,8 +2319,8 @@ function vAssign(){
   ?'<button class="btn" '+A('briefToBuilder')+'>ارجع عدّل الجدول</button>'+
    '<button class="btn" '+A('copyBrief','assign')+'>انسخ الملخص</button>'+
    S.assignSel.map(id=>{const c=trainees.find(x=>x.id===id);
-     return c&&waNum(c.whatsapp)?waBtn(c.whatsapp,briefText(S.builder,c,{start:S.assignDate,weeks:S.assignWeeks,msg:S.assignMsg}),'ابعت الملخص واتساب لـ '+esc(c.name.split(' ')[0]))
-       :c?'<span class="tag y">رقم واتساب '+esc(c.name.split(' ')[0])+' مش متسجل — حطه من ملفه عشان تبعتله الملخص واتساب</span>':''}).join('')+
+     return c?(waNum(c.whatsapp)?waBtn(c.whatsapp,briefText(S.builder,c,{start:S.assignDate,weeks:S.assignWeeks,msg:S.assignMsg}),'ابعت الملخص واتساب لـ '+esc(c.name.split(' ')[0]))
+       :'<span class="tag y">رقم واتساب '+esc(c.name.split(' ')[0])+' مش متسجل — حطه من ملفه عشان تبعتله الملخص واتساب</span>')+chatBtn(c.id):''}).join('')+
    '<span class="spacer"></span>'+
    '<button class="btn gold" style="padding:15px 26px;font-size:15px" '+A('openBrief','assign')+'>راجع الملخص وابعت لـ '+S.assignSel.length+' عميل ←</button>'
   :'<button class="btn pri" style="padding:15px 26px;font-size:15px" '+A('go','builder')+'>اعمل الجدول الأول ←</button>')+'</div></section>'+
@@ -2366,7 +2371,7 @@ function vTrainee(){
   '<h2>مستني برنامجك</h2>'+
   '<p class="sub" style="max-width:520px;margin:0 auto">حسابك جاهز ومدربك '+esc(S.coachProfile.name)+'. أول ما يبعت البرنامج هيظهر هنا مع خطة أكلك.</p>'+
   '<div class="row" style="justify-content:center;margin-top:16px">'+
-  (isOwn&&waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'. مستني برنامجي، في أي حاجة محتاجها مني؟','كلّم الكابتن واتساب'):'')+
+  (isOwn&&waNum(coachWa())?waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'. مستني برنامجي، في أي حاجة محتاجها مني؟','كلّم الكابتن واتساب'):'')+(isOwn?chatBtn(t.id):'')+
   (isOwn?'<button class="btn gold" '+A('realRefresh')+'>حدّث — وصل برنامجي؟</button>'
         :'<button class="btn gold" '+A('buildFor',t.id)+'>اعمل له جدول</button>')+
   '<button class="btn" '+A('go','lib')+'>اتفرج على المكتبة</button></div></section>'+
@@ -2389,9 +2394,9 @@ function vTrainee(){
  '<div style="flex:1;min-width:150px"><h2 style="margin:0">أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'</h2>'+
  '<span class="small">برنامجك: '+esc(t.program.name)+' • هدفك: '+t.goal+'</span></div>'+
  '<span class="tag '+(S.dayCompleted[t.id]?'g':'y')+'">'+(S.dayCompleted[t.id]?'يوم النهارده خلص ✓':'تمرين النهارده')+'</span></div>'+
- (isOwn?(waNum(coachWa())?'<div class="row" style="margin-top:12px">'+waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'.','كلّم الكابتن واتساب','sm')+
+ (isOwn?(waNum(coachWa())?'<div class="row" style="margin-top:12px">'+waBtn(coachWa(),'أهلًا يا '+S.coachProfile.name+'، أنا '+t.name+'.','كلّم الكابتن واتساب','sm')+chatBtn(t.id,'sm')+
    '<span class="small">رقم الكابتن اللي دخل بيه — كلمه على طول من هنا</span></div>'
-  :'<div class="row" style="margin-top:12px">'+waPromptBtn('كلّم الكابتن واتساب','مدربك لسه ما حطش رقمه.')+'</div>'):'')+
+  :'<div class="row" style="margin-top:12px">'+waPromptBtn('كلّم الكابتن واتساب','مدربك لسه ما حطش رقمه.')+chatBtn(t.id,'sm')+'</div>'):'')+
  '<h3 style="margin:14px 0 4px">'+esc(day.name)+'</h3>'+
  '<div class="row"><span class="small" style="font-weight:800">أنجزت '+doneCount+' من '+day.items.length+' تمارين ('+pct+'٪)</span><span class="spacer"></span><span class="small">التزامك: '+t.adherence+'٪</span></div>'+
  '<div class="bar" style="margin-top:6px"><i style="width:'+pct+'%"></i></div>'+
@@ -2431,7 +2436,7 @@ function vTrainee(){
  (isOwn&&waNum(coachWa())?'<div style="margin-top:10px">'+waBtn(coachWa(),
    'أهلًا يا '+S.coachProfile.name+'، أنا '+String(t.name||'المتدرب').split(' ')[0]+'. خلصت تمرين النهارده ('+esc(day.name)+') — المجهود '+S.session.rpe+'/10، التعب '+S.session.fatigue+'/10.'+
    (S.session.painLevel?' في ألم '+(S.session.painPlace||'')+' '+S.session.painLevel+'/10.':' مفيش ألم.')+(S.session.note?' ملحوظتي: '+S.session.note:''),
-   'ابعت ملخص اليوم للكابتن واتساب','')+'</div>':'')+
+   'ابعت ملخص اليوم للكابتن واتساب','')+chatBtn(t.id)+'</div>':'')+
  '</section>';
 }
 function traineeItem(t,it,i){
@@ -2534,7 +2539,7 @@ function vTDetail(){
  '<span class="small">'+t.goal+' • '+t.level+' • '+t.days+' أيام/أسبوع • '+esc(t.constraint)+'</span></div>'+adhTag(t.adherence)+'</div>'+
   '<div class="row" style="margin-top:14px">'+
   (waNum(t.whatsapp)?waBtn(t.whatsapp,'أهلًا يا '+String(t.name||'المتدرب').split(' ')[0]+'، أنا '+S.coachProfile.name+'.','كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','sm')
-                    :waPromptBtn('كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','رقم واتساب '+t.name+' لسه ما حطش رقمه — حطه تحت واحفظ.'))+
+                    :waPromptBtn('كلّم '+esc(String(t.name||'المتدرب').split(' ')[0])+' واتساب','رقم واتساب '+t.name+' لسه ما حطش رقمه — حطه تحت واحفظ.'))+chatBtn(t.id,'sm')+
   '</div><div class="row" style="margin-top:10px"><div class="field" style="flex:1;min-width:190px"><label class="f" for="traineeWaInp">رقم واتساب المتدرب (اللي دخل بيه)</label>'+
   '<input class="inp" id="traineeWaInp" type="tel" placeholder="0100…" value="'+esc(t.whatsapp||'')+'" autocomplete="off"></div>'+
   '<button class="btn wa sm" style="margin-top:18px" '+A('saveTraineeWa',t.id)+'>احفظ الرقم</button></div>'+
@@ -3515,6 +3520,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-review-ready1"></script>
+<script src="real.js?v=20270102-chat-beside-wa1"></script>
 </body>
 </html>
