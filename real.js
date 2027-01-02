@@ -46,7 +46,7 @@ const REAL = {
   dashboardSearch:'', dashboardData:{logs:[],checkins:[],programmes:[],nutrition:[],links:[]},
   subscriptions:[], subscriptionsReady:false, subscriptionsError:'',
   masterSubSummary:[], subDrafts:{}, subOpenFor:null, subBusy:'', lockInfo:null,
-  workoutAiDecisions:[], workoutAiDrafts:{}, workoutAiBusy:'', workoutAiError:''
+  workoutAiDecisions:[], workoutAiDrafts:{}, workoutAiBusy:'', workoutAiError:'', rolePreview:null
 };
 REAL.authRole = REAL.inviteToken ? 'trainee' : 'coach';
 
@@ -1666,7 +1666,8 @@ async function loadCoachData(){
     name: REAL.profile.display_name, contact: REAL.profile.whatsapp_e164 || ''};
   if(isMasterProfile(REAL.profile)) await loadMasterCoaches();
   await loadSubscriptions();
-  S.mode = 'coach'; if(S.screen === 'trainee' && !S.selTrainee) S.screen = 'dash';
+  if(REAL.rolePreview === 'trainee' && isMasterProfile(REAL.profile)){ S.mode = 'trainee'; S.screen = 'trainee'; }
+  else { S.mode = 'coach'; if(S.screen === 'trainee' && !S.selTrainee) S.screen = 'dash'; }
   if(!S.selTrainee || !trainees.find(t => t.id === S.selTrainee)) S.selTrainee = trainees.length ? trainees[0].id : null;
   S.aiTrainee = S.selTrainee;
 }
@@ -1849,6 +1850,7 @@ async function logout(){
   S.customExercises = []; S.customSetupNeeded = false; S.customLoadError = ''; REAL.customSignedUrls = {}; REAL.customDraft = null;
   REAL.inviteConflict = false; REAL.passwordMsg = ''; REAL.passwordError = '';
   REAL.authDraft = {username: (REAL.authDraft && REAL.authDraft.username) || ''};
+  REAL.rolePreview = null;
   S.account = null; trainees = []; S.screen = 'dash'; S.mode = 'coach'; S.railSection = null;
   REAL.authRole = keepInvite ? 'trainee' : (prevRole === 'trainee' ? 'trainee' : 'coach');
   clearPending();
@@ -1861,7 +1863,7 @@ async function logout(){
   render(); window.scrollTo({top:0});
 }
 
-switchAccount = function(){ logout(); };
+switchAccount = function(){ if(isMasterProfile(REAL.profile)) cycleRolePreview(); else logout(); };
 
 /* ---------- invite / publish / logs ---------- */
 createInvite = async function(){
@@ -3723,7 +3725,7 @@ function dashCoachDashboardHtml(){
   const volume = dashWeeklyVolume(logs, 6);
   const selected = trainees.find(t => t.id === S.selTrainee) || trainees[0] || null;
   const weightPoints = selected ? dashWeightPoints(dashCheckinsFor(selected)) : [];
-  const isMaster = isMasterProfile(REAL.profile);
+  const isMaster = effectiveRole() === 'master';
   const masterCounts = isMaster ? masterPendingCounts(REAL.masterCoaches || []) : null;
   const masterTrainees = isMaster ? (REAL.masterCoaches || []).reduce((n, c) => n + (Number(c.trainee_count) || 0), 0) : 0;
   return '<div id="dash-glassy">' + fxCoachOverallHtml() +
@@ -4532,7 +4534,7 @@ function vFollowupHtml(){
   }
   if(REAL.profile && isCoachLikeProfile(REAL.profile)){
     return '<div id="followup-top">' +
-      (isMasterProfile(REAL.profile) ? dashMasterDashboardHtml() : '') +
+      (effectiveRole() === 'master' ? dashMasterDashboardHtml() : '') +
       dashCoachDashboardHtml() + '</div>';
   }
   if(REAL.profile && REAL.profile.role === 'trainee'){
@@ -4663,7 +4665,7 @@ vDash = function(){
   if(!(REAL.profile && isCoachLikeProfile(REAL.profile))) return _vDashReal();
   return '<div id="dash-devices">' + pendingDevicesHtml() + '</div>' +
     (REAL.adminError ? '<div class="errBox">' + esc(REAL.adminError) + '</div>' : '') +
-    dashFollowupEntryHtml(isMasterProfile(REAL.profile) ? 'master' : 'coach') + _vDashReal() + accountSettingsHtml();
+    dashFollowupEntryHtml(effectiveRole() === 'master' ? 'master' : 'coach') + _vDashReal() + accountSettingsHtml();
 };
 const _vTraineeSettings = vTrainee;
 vTrainee = function(){
@@ -6156,7 +6158,7 @@ Object.assign(ACTIONS, levelActions, workoutAiActions, {
   coachReturn: () => { captureAuthDraft(); REAL.authRole = 'coach'; render(); },
   traineeQuick: () => { captureAuthDraft(); REAL.authRole = 'trainee'; render(); },
   traineeReturn: () => { captureAuthDraft(); REAL.authRole = 'trainee'; render(); },
-  switchAccount: () => logout(),
+  switchAccount: () => { if(isMasterProfile(REAL.profile)) cycleRolePreview(); else logout(); },
   saveCoachWa: async () => {
     const v = fieldVal('coachWaInp');
     if(!waE164(v)){ toast('اكتب رقم واتساب مظبوط بصيغة 0100…'); return; }
@@ -6569,6 +6571,110 @@ render = function(){
 };
 
 
+
+/* ===== تبديل الدور للتجربة — حصري للماستر =====
+   السويتش اللي تحت بيبدل: ماستر ← مدرب ← متدرب ← ماستر.
+   معاينة شاشات بس: الصلاحيات والبيانات الحقيقية زي ما هي،
+   وأي كتابة لقاعدة البيانات بتتمنع طول ما وضع التجربة شغال. */
+function rolePreviewActive(){ return !!(REAL.rolePreview && isMasterProfile(REAL.profile)); }
+function effectiveRole(){
+  if(rolePreviewActive()) return REAL.rolePreview;
+  if(isMasterProfile(REAL.profile)) return 'master';
+  if(isCoachLikeProfile(REAL.profile)) return 'coach';
+  return 'trainee';
+}
+function cycleRolePreview(){
+  if(!isMasterProfile(REAL.profile)) return;
+  S.railSection = null;
+  if(!REAL.rolePreview){
+    REAL.rolePreview = 'coach'; S.mode = 'coach'; S.screen = 'dash';
+    render(); window.scrollTo({top:0,behavior:'instant'});
+    toast('وضع تجربة: دي شاشة المدرب. دوس السويتش تاني لشاشة المتدرب');
+  }else if(REAL.rolePreview === 'coach'){
+    REAL.rolePreview = 'trainee';
+    if(!S.selTrainee || !trainees.find(t => t.id === S.selTrainee))
+      S.selTrainee = trainees.length ? trainees[0].id : null;
+    S.mode = 'trainee'; S.screen = 'trainee';
+    render(); window.scrollTo({top:0,behavior:'instant'});
+    toast('وضع تجربة: دي شاشة المتدرب. دوس السويتش تاني عشان ترجع للماستر');
+  }else{
+    REAL.rolePreview = null; S.mode = 'coach'; S.screen = 'dash';
+    render(); window.scrollTo({top:0,behavior:'instant'});
+    toast('رجعت للماستر ✓');
+  }
+}
+function exitRolePreview(){
+  if(!rolePreviewActive()) return;
+  REAL.rolePreview = null; S.mode = 'coach'; S.screen = 'dash'; S.railSection = null;
+  render(); window.scrollTo({top:0,behavior:'instant'});
+  toast('رجعت للماستر ✓');
+}
+function rolePreviewBarHtml(){
+  if(!rolePreviewActive()) return '';
+  const who = REAL.rolePreview === 'coach' ? 'المدرب' : 'المتدرب';
+  const next = REAL.rolePreview === 'coach' ? 'دوس السويتش اللي تحت لشاشة المتدرب' : 'دوس السويتش اللي تحت عشان ترجع للماستر';
+  return '<section class="card previewBar" role="status"><b>وضع تجربة — دي شاشة ' + who +
+    '. مفيش حاجة هتتحفظ أو تتبعت. ' + next + '.</b>' +
+    '<button class="btn sm" ' + A('rolePreviewExit') + '>ارجع للماستر</button></section>';
+}
+let __previewToastAt = 0;
+function previewBlocked(){
+  const now = Date.now();
+  if(now - __previewToastAt > 1500){ __previewToastAt = now; toast('وضع تجربة — مفيش حاجة اتحفظت'); }
+  const err = {message:'وضع تجربة — مفيش حاجة اتحفظت'};
+  const p = {};
+  ['select','eq','neq','in','is','gt','gte','lt','lte','like','ilike','match','filter','order','limit','range','single','maybeSingle','csv','returns'].forEach(m => { p[m] = () => p; });
+  p.then = (res, rej) => Promise.resolve({data:null, error:err}).then(res, rej);
+  p.catch = fn => Promise.resolve({data:null, error:err}).catch(fn);
+  return p;
+}
+function installPreviewWriteGuard(){
+  const sb = REAL.sb;
+  if(!sb || sb.__previewGuard) return;
+  sb.__previewGuard = true;
+  const origFrom = sb.from.bind(sb);
+  sb.from = function(table){
+    const q = origFrom(table);
+    ['insert','update','upsert','delete'].forEach(m => {
+      if(typeof q[m] !== 'function') return;
+      const orig = q[m].bind(q);
+      q[m] = function(){ return rolePreviewActive() ? previewBlocked() : orig.apply(null, arguments); };
+    });
+    return q;
+  };
+  const readRpc = {subscription_lock_info:1, master_trainee_subscription_summary:1};
+  const origRpc = sb.rpc.bind(sb);
+  sb.rpc = function(name){
+    if(rolePreviewActive() && !readRpc[name]) return previewBlocked();
+    return origRpc.apply(null, arguments);
+  };
+  if(sb.functions && sb.functions.invoke){
+    const origInvoke = sb.functions.invoke.bind(sb.functions);
+    sb.functions.invoke = function(){
+      return rolePreviewActive() ? previewBlocked() : origInvoke.apply(null, arguments);
+    };
+  }
+  if(sb.storage && sb.storage.from){
+    const origStorageFrom = sb.storage.from.bind(sb.storage);
+    sb.storage.from = function(bucket){
+      const b = origStorageFrom(bucket);
+      ['upload','update','remove','move','copy'].forEach(m => {
+        if(typeof b[m] !== 'function') return;
+        const orig = b[m].bind(b);
+        b[m] = function(){ return rolePreviewActive() ? previewBlocked() : orig.apply(null, arguments); };
+      });
+      return b;
+    };
+  }
+  if(sb.auth && sb.auth.updateUser){
+    const origUpdateUser = sb.auth.updateUser.bind(sb.auth);
+    sb.auth.updateUser = function(){
+      return rolePreviewActive() ? previewBlocked() : origUpdateUser.apply(null, arguments);
+    };
+  }
+}
+Object.assign(ACTIONS, { rolePreviewExit: () => exitRolePreview() });
+
 /* ===== هيدر بالتخصص + شريط العملاء + بحث وفلتر سريع =====
    الماستر هيدر إدارة، المدرب هيدر تنبيه، المتدرب هيدر تمرين النهاردة.
    الأرقام حقيقية من البيانات. كارت الحساب صغير تحت خالص. */
@@ -6587,7 +6693,7 @@ function roleHeadHtml(){
   const p = REAL.profile;
   const first = esc(String(p.display_name || '').split(' ')[0] || 'كابتن');
   const logo = '<img class="roleLogo" src="icons/icon-192.png" alt="" onerror="this.style.display=\'none\'">';
-  if(isMasterProfile(p)){
+  if(effectiveRole() === 'master'){
     const counts = masterPendingCounts(REAL.masterCoaches || []);
     const pending = counts.pendingCoaches + counts.pendingDevices;
     const subSoon = (REAL.masterCoaches || []).filter(c => c.role === 'coach')
@@ -6601,7 +6707,7 @@ function roleHeadHtml(){
       roleStatHtml(subSoon, 'اشتراكات قربت') + '</div>' +
       '<button class="btn pri roleHeadBtn" ' + A('railGo', 'master', '') + '>إدارة المدربين</button></section>';
   }
-  if(isCoachLikeProfile(p)){
+  if(effectiveRole() === 'coach'){
     const alerts = dashCoachAlerts();
     const top = alerts.find(a => a.urgent) || alerts[0] || null;
     const committed = (trainees || []).filter(t => t.adherence >= 80).length;
@@ -6721,9 +6827,9 @@ function injectRoleHeaderStrip(){
   if(!app || !S.account || !REAL.profile) return;
   if(app.querySelector('.accountFoot')) return;
   const headScreens = ['dash', 'master', 'followup', 'trainee', 'tdetail'];
-  const coachLike = isCoachLikeProfile(REAL.profile);
+  const coachLike = isCoachLikeProfile(REAL.profile) && effectiveRole() !== 'trainee';
   const stripScreens = ['dash', 'followup', 'tdetail', 'trainee'];
-  let top = '';
+  let top = rolePreviewBarHtml();
   if(headScreens.indexOf(S.screen) >= 0) top += roleHeadHtml();
   if(coachLike && stripScreens.indexOf(S.screen) >= 0) top += clientStripHtml();
   if(top) app.insertAdjacentHTML('afterbegin', top);
@@ -6764,6 +6870,7 @@ S.coachProfile = {name:'', contact:'', whatsapp:''};
 window.__GYMK_REAL_READY__ = true;
 window.GYMK_DASHBOARD = {dashCoachMetrics, dashTraineeStage, dashCoachAlerts, dashDailySeries, dashWeeklyVolume, dashWeightPoints, dashWeightStalled, dashStreak, dashIrregularity, followupBadgeCount, traineeAlertInfo, workoutSessionsFor, latestWorkoutSession, workoutFeedback, workoutFeedbackSevere, workoutSessionHtml, workoutHistoryHtml, workoutAiSuggestions, workoutAiSuggestionsHtml, workoutAiDecisionFor, dashCoachDashboardHtml, coachLatestWorkoutsHtml, fxClientStats, fxClientDashboardHtml, fxCoachOverallHtml, fxMasterOverallHtml, fxCoachDashboardHtml};
 window.GYMK_FOLLOWUP_BADGE = followupBadgeCount;
+window.GYMK_ROLE_PREVIEW = function(){ return rolePreviewActive() ? REAL.rolePreview : null; };
 window.GYMK_TRAINEE_ALERT = traineeAlertInfo;
 window.GYMK_SUBSCRIPTIONS = {subDateKey, subAddDays, subDiffDays, subPeriod, subInfo,
   subRenewal, subPausePeriod, subResumePeriod, currentSubscription, ownSubscriptionLock};
@@ -6782,6 +6889,7 @@ if(!REAL.configured || !window.supabase){
     auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true},
     global: {headers: {'x-device-id': REAL.deviceId}}
   });
+  installPreviewWriteGuard();
   REAL.sb.auth.onAuthStateChange(function(event, session){
     REAL.user = session ? session.user : null;
     if(REAL.user) setTimeout(() => loadAccount(false), 0);

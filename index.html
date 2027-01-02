@@ -747,6 +747,9 @@ details.legacyInvite[open]>summary::after{transform:rotate(180deg)}
 
 /* ===== هيدر بالتخصص + شريط العملاء + بحث وفلتر + كارت حساب صغير ===== */
 .roleHead{margin-bottom:12px;padding:16px}
+.previewBar{margin-bottom:12px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-color:rgba(251,191,36,.45)!important;background:rgba(251,191,36,.08)}
+.previewBar b{flex:1;min-width:170px;line-height:1.7}
+.previewBar .btn{flex:none}
 .roleHeadTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .roleLogo{width:52px;height:52px;border-radius:16px;flex:none;object-fit:cover;border:1px solid var(--line)}
 .roleHeadTop h1{font-size:21px;margin:0}
@@ -1189,7 +1192,7 @@ const RAIL_ICONS={
 function railIcon(name,size){return '<svg width="'+(size||23)+'" height="'+(size||23)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+RAIL_ICONS[name]+'</svg>'}
 function railSections(){return S.mode==='coach'
  ?[{key:'dash',icon:'home',label:'الرئيسية'}]
-   .concat(S.account&&S.account.isMaster?[{key:'master',icon:'coach',label:'إدارة المدربين'}]:[])
+   .concat(S.account&&S.account.isMaster&&!(window.GYMK_ROLE_PREVIEW&&window.GYMK_ROLE_PREVIEW())?[{key:'master',icon:'coach',label:'إدارة المدربين'}]:[])
    .concat([{key:'followup',icon:'chart',label:'المتابعة'},{key:'chat',icon:'chat',label:'الشات'},{key:'nutrition',icon:'food',label:'التغذية'},
    {key:'assess',icon:'assess',label:'عميل جديد'},
    {key:'trainees',icon:'users',label:'المتدربين'},{key:'lib',icon:'lib',label:'المكتبة'},
@@ -1218,7 +1221,7 @@ function railPanel(key){
   ch('طلبات أجهزة المدربين','بديل للقديم أو جهاز إضافي',A('railGo','master','master-devices')),
   ch('كل المدربين','الحالة والأجهزة',A('railGo','master','master-coaches'))]};
  if(key==='followup'){
-  if(S.mode==='coach'&&S.account&&S.account.isMaster)return {icon:'chart',title:'المتابعة',desc:'المدربين ومتدربينك في مكان واحد',choices:[
+  if(S.mode==='coach'&&S.account&&S.account.isMaster&&!(window.GYMK_ROLE_PREVIEW&&window.GYMK_ROLE_PREVIEW()))return {icon:'chart',title:'المتابعة',desc:'المدربين ومتدربينك في مكان واحد',choices:[
    ch('المدربين والطلبات والطلبات','طلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline'),1),
    ch('متدربينك حسب الحالة','جدد، شغال، محتاج متابعة، متأخر',A('railGo','followup','dash-pipeline')),
    ch('تنبيهات','غير منتظم، متابعة، جهاز، وزن ثابت',A('railGo','followup','dash-alerts')),
@@ -1301,7 +1304,9 @@ function renderRail(){
  document.body.classList.toggle('rail-open',!!S.account&&!!S.railOpen);
  if(!S.account){$('#sideRail').innerHTML='';$('#sidePanelWrap').innerHTML='';syncScrollLock();return}
  const secs=railSections();
- const who=S.account.role==='coach'
+ const __pv=window.GYMK_ROLE_PREVIEW?window.GYMK_ROLE_PREVIEW():null;
+ const who=__pv?('تجربة: شاشة '+(__pv==='coach'?'المدرب':'المتدرب')+' — '+esc(S.account.name))
+  :S.account.role==='coach'
   ?(S.account.isMaster?'حساب الماستر — ':'حساب المدرب — ')+esc(S.account.name)
   :(S.mode==='coach'?'حساب المتدرب':'حساب '+esc(S.account.name)+' • مدربك '+esc(S.coachProfile.name));
  let h='<button class="railBrand" '+A('railHome')+' aria-label="GYMK Coach — الرئيسية"><span class="logoMark">G</span>'+
@@ -1312,12 +1317,14 @@ function renderRail(){
   A('railSection',s.key)+' aria-label="'+s.label+(badge?' — '+badge+' تنبيه':'')+'" aria-expanded="'+(S.railSection===s.key)+'"'+(railActive(s.key)?' aria-current="page"':'')+
   '><span class="railIco">'+railIcon(s.icon)+(badge?'<span class="redDot railBadge" aria-hidden="true">'+(badge>99?'99+':badge)+'</span>':'')+'</span><span class="railLbl">'+s.label+'</span></button>'}).join('');
  h+='<div class="railSpacer"></div><div class="railSep"></div>';
- if(S.account.role==='coach'){
+ if(S.account.role==='coach'&&!S.account.isMaster){
   h+=S.mode==='coach'
    ?'<button class="railBtn mode" style="--i:7" '+A('railMode','trainee')+' aria-label="معاينة شاشة المتدرب"><span class="railIco">'+railIcon('eye')+'</span><span class="railLbl">معاينة المتدرب</span></button>'
    :'<button class="railBtn mode" style="--i:7" '+A('railMode','coach')+' aria-label="رجوع لحساب المدرب"><span class="railIco">'+railIcon('coach')+'</span><span class="railLbl">رجوع للمدرب</span></button>';
  }
- h+='<button class="railBtn mode" style="--i:8" '+A('switchAccount')+' aria-label="تبديل الحساب"><span class="railIco">'+railIcon('swap')+'</span><span class="railLbl">تبديل الحساب</span></button>';
+ if(S.account.isMaster){const __next=__pv==='coach'?'بدّل: متدرب':__pv==='trainee'?'ارجع للماستر':'بدّل: مدرب';
+  const __now=__pv==='coach'?'المدرب':__pv==='trainee'?'المتدرب':'الماستر';
+  h+='<button class="railBtn mode" style="--i:8" '+A('switchAccount')+' aria-label="بدّل الدور للتجربة — انت دلوقتي '+__now+'، دوسة توديك للي بعده"><span class="railIco">'+railIcon('swap')+'</span><span class="railLbl">'+__next+'</span></button>';}
  h+='<button class="railBtn railToggle" style="--i:8" '+A('railToggle')+' aria-expanded="'+!!S.railOpen+'" aria-label="'+
   (S.railOpen?'صغّر القائمة':'كبّر القائمة واظهر الأسماء')+'"><span class="railIco chev">'+railIcon('chev')+
   '</span><span class="railLbl">'+(S.railOpen?'تصغير':'الأقسام')+'</span></button>';
@@ -3501,6 +3508,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-role-header-strip1"></script>
+<script src="real.js?v=20270102-master-role-switch1"></script>
 </body>
 </html>
