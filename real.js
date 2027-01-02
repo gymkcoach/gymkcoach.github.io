@@ -3755,22 +3755,22 @@ function dashCoachDashboardHtml(){
     secHead(3, 'آخر تمرينة', 'تمرين كل متدرب وإحساسه.', 'dash-workouts') +
     coachLatestWorkoutsHtml() +
     coachSubscriptionsHtml() +
-    secHead(4, 'الشارتات', 'من تسجيلات متدربينك.', 'dash-charts') +
+    secHead(4, 'أرقام التقدم', 'من تسجيلات متدربينك.', 'dash-charts') +
     '<div class="chartGrid">' +
       '<section class="card chartCard" id="chart-card-1" ' + A('jump', 'chart-card-1') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>تمارين مكتملة آخر 7 أيام</h3>' +
-      '<p class="small">متدربين قفلوا يومهم</p></div><span class="tag">workout_logs</span></div>' +
+      '<p class="small">متدربين قفلوا يومهم</p></div><span class="tag">تمرينات</span></div>' +
       dashBarChart(daily, 'workouts', 'تمرين', 'لسه مفيش أيام مكتملة.') +
       '<div class="chartLegend"><span><i></i>أيام مكتملة</span></div></section>' +
       '<section class="card chartCard" id="chart-card-2" ' + A('jump', 'chart-card-2') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>حجم التدريب الأسبوعي</h3>' +
-      '<p class="small">مجموعات آخر 6 أسابيع</p></div><span class="tag">sets</span></div>' +
+      '<p class="small">مجموعات آخر 6 أسابيع</p></div><span class="tag">مجموعات</span></div>' +
       dashBarChart(volume, 'sets', 'مجموعة', 'لسه مفيش مجموعات مسجلة.') +
       '<div class="chartLegend"><span><i></i>مجموعات منجزة</span></div></section>' +
       '<section class="card chartCard" id="chart-card-3" ' + A('jump', 'chart-card-3') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزن ' + (selected ? esc(selected.name) : 'المتدرب') + '</h3>' +
-      '<p class="small">اختار متدرب من تحت لتغييره</p></div><span class="tag">check_ins</span></div>' +
+      '<p class="small">اختار متدرب من تحت لتغييره</p></div><span class="tag">وزن</span></div>' +
       dashLineChart(weightPoints, 'كجم', selected ? 'محتاج قياسين وزن على الأقل.' : 'لسه مفيش متدربين.') +
       '<div class="chartLegend"><span><i></i>الوزن المسجل</span></div></section>' +
       '<section class="card chartCard" id="chart-card-4" ' + A('jump', 'chart-card-4') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>سعرات ' + (selected ? esc(selected.name) : 'المتدرب') + ' مقابل الهدف</h3>' +
-      '<p class="small">الهدف وآخر التزام</p></div><span class="tag">nutrition</span></div>' +
+      '<p class="small">الهدف وآخر التزام</p></div><span class="tag">تغذية</span></div>' +
       (selected ? dashCaloriesChart(selected) : '<div class="chartEmpty">لسه مفيش متدربين.</div>') +
       '</section>' +
     '</div></div>';
@@ -3856,19 +3856,19 @@ function dashTraineeDashboardHtml(t){
     secHead(2, 'تقدمك', 'من تسجيلاتك انت.', 'tr-charts') +
     '<div class="chartGrid">' +
       '<section class="card chartCard" id="chart-card-5" ' + A('jump', 'chart-card-5') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>تمارينك آخر 7 أيام</h3>' +
-      '<p class="small">أيام قفلتها</p></div><span class="tag">logs</span></div>' +
+      '<p class="small">أيام قفلتها</p></div><span class="tag">أيام</span></div>' +
       dashBarChart(daily, 'workouts', 'تمرين', 'لسه مفيش أيام مكتملة. أول يوم تقفله هيظهر هنا.') +
       '<div class="chartLegend"><span><i></i>أيام مكتملة</span></div></section>' +
       '<section class="card chartCard" id="chart-card-6" ' + A('jump', 'chart-card-6') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>حجم تدريبك الأسبوعي</h3>' +
-      '<p class="small">مجموعاتك آخر 6 أسابيع</p></div><span class="tag">sets</span></div>' +
+      '<p class="small">مجموعاتك آخر 6 أسابيع</p></div><span class="tag">مجموعات</span></div>' +
       dashBarChart(volume, 'sets', 'مجموعة', 'لسه مفيش مجموعات مسجلة.') +
       '<div class="chartLegend"><span><i></i>مجموعات منجزة</span></div></section>' +
       '<section class="card chartCard" id="chart-card-7" ' + A('jump', 'chart-card-7') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>اتجاه وزنك</h3>' +
-      '<p class="small">من أوزانك المسجلة</p></div><span class="tag">check_ins</span></div>' +
+      '<p class="small">من أوزانك المسجلة</p></div><span class="tag">وزن</span></div>' +
       dashLineChart(weightPoints, 'كجم', 'محتاج قياسين وزن على الأقل.') +
       '<div class="chartLegend"><span><i></i>الوزن المسجل</span></div></section>' +
       '<section class="card chartCard" id="chart-card-8" ' + A('jump', 'chart-card-8') + ' role="button" tabindex="0"><div class="chartHead"><div style="flex:1"><h3>سعراتك مقابل الهدف</h3>' +
-      '<p class="small">هدف مدربك وآخر التزام</p></div><span class="tag">nutrition</span></div>' +
+      '<p class="small">هدف مدربك وآخر التزام</p></div><span class="tag">تغذية</span></div>' +
       dashCaloriesChart(t) + '</section>' +
     '</div></div>';
 }

@@ -82,7 +82,7 @@ a.btn{text-decoration:none}
 .vidTag{color:#a7f3d0!important;border-color:rgba(52,211,153,.5)!important}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
-.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mut);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:800;min-height:38px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--mut);border-radius:999px;padding:8px 14px;font-size:12.5px;font-weight:800;min-height:38px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .chip.on{background:linear-gradient(135deg,var(--vio),var(--vio2));color:#fff;border-color:transparent}
 .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:3px 10px;background:rgba(139,92,246,.22);color:#ddd6fe;border:1px solid rgba(196,181,253,.3)}
 .tag.g{background:rgba(52,211,153,.16);color:#a7f3d0;border-color:rgba(52,211,153,.35)}
@@ -220,8 +220,12 @@ body:has(.installBanner.show) .appFooter{margin-bottom:170px}
 .exItem{scroll-margin-top:96px;transition:border-color .3s,box-shadow .3s}
 .exItem.isDone{border-color:rgba(52,211,153,.55)}
 .exItem.nextUp{border-color:rgba(251,191,36,.8);box-shadow:0 0 0 2px rgba(251,191,36,.55),0 12px 32px rgba(0,0,0,.28)}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.week div{text-align:center;border:1px solid var(--line);border-radius:14px;padding:9px 2px;font-size:11.5px;font-weight:800;color:var(--mut);background:rgba(255,255,255,.04)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.week div{text-align:center;border:1px solid var(--line);border-radius:14px;padding:9px 2px;font-size:11.5px;font-weight:800;color:var(--mut);background:rgba(255,255,255,.04);white-space:nowrap;overflow:hidden}
+.week div b,.week div span,.week div small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.week div span{font-size:10.5px;font-weight:700;opacity:.85;margin-top:2px}
+.week div small{font-size:9.5px;font-weight:800;color:#fbbf24;margin-top:2px}
+.week div.today{border-color:rgba(251,191,36,.85);box-shadow:0 0 0 1px rgba(251,191,36,.55)}
 .week div.train{color:#fff;border-color:rgba(139,92,246,.6);background:rgba(139,92,246,.2)}
 .week div.doneW{color:#a7f3d0;border-color:rgba(52,211,153,.55);background:rgba(52,211,153,.14)}
 .bars{display:flex;align-items:flex-end;gap:8px;height:110px;padding-top:8px}
@@ -341,8 +345,11 @@ input,select,textarea{max-width:100%;min-width:0}
  .authForm{padding:16px 14px}
  .row>.btn,.row>a.btn{flex:1 1 138px}
  .setRow{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) 42px;gap:6px}
- .week div{font-size:10px;padding:8px 1px}
- .jumpBar button{flex:1 1 30%;white-space:normal;line-height:1.45}
+ .week{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .week div{font-size:12px;padding:9px 2px}
+ .week div span{font-size:11px}
+ .jumpBar{gap:5px;padding:6px}
+ .jumpBar button{flex:1 1 30%;white-space:normal;line-height:1.35;font-size:12px;padding:8px 5px}
  .sidePanel{top:8px;bottom:8px}
 }
 /* custom coach exercises */
@@ -1222,7 +1229,7 @@ function railPanel(key){
   ch('كل المدربين','الحالة والأجهزة',A('railGo','master','master-coaches'))]};
  if(key==='followup'){
   if(S.mode==='coach'&&S.account&&S.account.isMaster&&!(window.GYMK_ROLE_PREVIEW&&window.GYMK_ROLE_PREVIEW()))return {icon:'chart',title:'المتابعة',desc:'المدربين ومتدربينك في مكان واحد',choices:[
-   ch('المدربين والطلبات والطلبات','طلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline'),1),
+   ch('المدربين والطلبات','طلبات الحسابات والأجهزة',A('railGo','followup','master-pipeline'),1),
    ch('متدربينك حسب الحالة','جدد، شغال، محتاج متابعة، متأخر',A('railGo','followup','dash-pipeline')),
    ch('تنبيهات','غير منتظم، متابعة، جهاز، وزن ثابت',A('railGo','followup','dash-alerts')),
    ch('الاشتراكات','تجديد، وقفل المنتهي أو الموقوف',A('railGo','followup','master-subscriptions')),
@@ -2369,7 +2376,7 @@ function vTrainee(){
  const day=t.program.days[dayIdx];
  const doneCount=day.items.filter(it=>tState(t.id,it).done).length;
  const pct=day.items.length?Math.round(doneCount/day.items.length*100):0;
- const weekNames=['السبت','الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة'];
+ const weekNames=['سبت','أحد','اتنين','تلات','أربع','خميس','جمعة'];const todayIdx=(new Date().getDay()+1)%7;
  return (isOwn
   ?'<h1>حسابك يا '+esc(String(t.name||'المتدرب').split(' ')[0])+'</h1><p class="sub" style="margin-bottom:6px">مدربك '+esc(S.coachProfile.name)+' بعتلك البرنامج ده. سجل تمرينك وأكلك ووزنك هنا.</p>'
   :'<h1>معاينة حساب المتدرب</h1><p class="sub" style="margin-bottom:6px">دي شاشة المتدرب بالظبط. جرّب تسجل تمرين، وارجع شوف تقدمه.</p>')+
@@ -2391,7 +2398,7 @@ function vTrainee(){
  '<h3 style="margin:16px 0 8px">اختار اليوم</h3><div class="row">'+t.program.days.map((d,i)=>'<button class="chip'+(i===dayIdx?' on':'')+'" '+A('traineeDay',i)+'>'+esc(d.name)+'</button>').join('')+'</div>'+
  '<h3 style="margin:16px 0 8px">أسبوعك</h3><div class="week">'+weekNames.map((w,i)=>{
    const train=t.trainDays.includes(i),done=t.weekDone[i];
-   return '<div class="'+(done?'doneW':train?'train':'')+'">'+w+'<br>'+(done?'✓ خلص':train?'تمرين':'راحة')+'</div>'}).join('')+'</div></section>'+
+   return '<div class="'+(done?'doneW':train?'train':'')+(i===todayIdx?' today':'')+'"><b>'+w+'</b><span>'+(done?'✓ خلص':train?'تمرين':'راحة')+'</span>'+(i===todayIdx?'<small>النهارده</small>':'')+'</div>'}).join('')+'</div></section>'+
  secHead(2,'ملخص جدولك','جدولك كله بسرعة: أيامك وتمارينك والمجموعات والعدات.','tr-brief')+
  '<section class="card">'+briefHtml(t.program,t,t.briefMeta?{start:t.briefMeta.start,weeks:t.briefMeta.weeks,msg:t.briefMeta.msg}:{})+'</section>'+
  secHead(3,'تغذيتك','وجباتك ووزنك.','tr-food')+
@@ -3508,6 +3515,6 @@ render();
 </script>
 <script src="config.js?v=20261230-exact-nav1"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="real.js?v=20270102-master-role-switch1"></script>
+<script src="real.js?v=20270102-review-ready1"></script>
 </body>
 </html>
